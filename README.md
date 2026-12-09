@@ -140,6 +140,8 @@ vendor/bin/phpunit
 
 ## Support
 
+- Email: support@itidigital.freshdesk.com
+- Documentation: https://iti-digital.com/docs/itidi-ai-events-places/craft-documentation.html
 - Issues: https://github.com/itidigitaldev/itidi-ai-events-places-craft/issues
 - ITI Digital: https://iti-digital.com
 

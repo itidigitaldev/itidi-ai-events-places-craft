@@ -17,7 +17,8 @@
     "license": "MIT",
     "homepage": "https://github.com/itidigitaldev/itidi-ai-events-places-craft",
     "support": {
-        "docs": "https://github.com/itidigitaldev/itidi-ai-events-places-craft/blob/main/README.md",
+        "email": "support@itidigital.freshdesk.com",
+        "docs": "https://iti-digital.com/docs/itidi-ai-events-places/craft-documentation.html",
         "issues": "https://github.com/itidigitaldev/itidi-ai-events-places-craft/issues",
         "source": "https://github.com/itidigitaldev/itidi-ai-events-places-craft"
     },
@@ -53,7 +54,7 @@
         "handle": "iti-events-places",
         "developer": "ITI Digital",
         "developerUrl": "https://iti-digital.com",
-        "documentationUrl": "https://github.com/itidigitaldev/itidi-ai-events-places-craft/blob/main/README.md",
+        "documentationUrl": "https://iti-digital.com/docs/itidi-ai-events-places/craft-documentation.html",
         "changelogUrl": "https://raw.githubusercontent.com/itidigitaldev/itidi-ai-events-places-craft/main/CHANGELOG.md",
         "description": "AI-ready Events, Places and Itineraries from your ITI Digital hub, rendered server-side with clean URLs, structured data, sitemap and llms.txt."
     },
