@@ -1,8 +1,8 @@
 # ITI Digital AI-Ready Events & Places for Craft CMS
 
-Turn your ITI Digital events, places and itineraries into crawlable Craft pages built for Google and AI search.
+Turn your ITI Digital events, business listings and itineraries into crawlable Craft pages built for Google and AI search.
 
-ITI Digital AI-Ready Events & Places is built for destination marketing organizations, CVBs, chambers and the agencies that run their Craft sites. It brings your live events, places and itineraries from ITI Digital into Craft CMS as real, server-rendered pages that search engines and AI assistants can read, index and recommend. Every event and place gets its own clean URL, structured data, a place in your sitemap and an entry in llms.txt, all generated for you and kept up to date automatically.
+ITI Digital AI-Ready Events & Places is built for destination marketing organizations, CVBs, chambers and the agencies that run their Craft sites. It brings your live events, business listings and itineraries from ITI Digital into Craft CMS as real, server-rendered pages that search engines and AI assistants can read, index and recommend. Every event and business listing gets its own clean URL, structured data, a business listing in your sitemap and an entry in llms.txt, all generated for you and kept up to date automatically.
 
 ## Before you install
 
@@ -11,15 +11,15 @@ This plugin requires an active ITI Digital subscription with the Events Calendar
 ## Features
 
 - API key authentication against your ITI Digital hub
-- Server-side rendered Events, Places and Itineraries
-- Clean detail URLs under `/e/` (Events) and `/p/` (Places), with overridable templates
+- Server-side rendered Events, Business Listings and Itineraries
+- Clean detail URLs under `/e/` (Events) and `/p/` (Business Listings), with overridable templates
 - Optional 301 redirects for legacy `?event_id=` / `?place_id=` links
 - SEO metadata, canonical URLs and structured data (SEOmatic integration)
-- Dynamic events/places sitemap, added to SEOmatic's sitemap index automatically
+- Dynamic events and business listings sitemap, added to SEOmatic's sitemap index automatically
 - Authenticated webhook for real-time cache invalidation (Blitz supported)
 - `/llms.txt` generation for AI crawler discovery
 - Travel Planner widget with placement and path rules
-- Event and Place submission forms
+- Event and Business Listing submission forms
 - `dataLayer` analytics events on detail pages
 - Optional Craft search integration
 
@@ -29,9 +29,9 @@ This plugin requires an active ITI Digital subscription with the Events Calendar
 | --- | --- |
 | ![Events listing](screenshots/events-listing.png) | ![Event detail](screenshots/event-detail.png) |
 
-| Places listing | Place detail |
+| Business Listings | Business Listing detail |
 | --- | --- |
-| ![Places listing](screenshots/places-listing.png) | ![Place detail](screenshots/place-detail.png) |
+| ![Business Listings](screenshots/places-listing.png) | ![Business Listing detail](screenshots/place-detail.png) |
 
 **Plugin settings** — connect your hub, enable modules, and configure the webhook and sitemap.
 
@@ -43,7 +43,7 @@ This plugin requires an active ITI Digital subscription with the Events Calendar
 
 ![llms.txt settings and generated file](screenshots/llms-txt.png)
 
-**Sitemap** — the setting and the generated Events and Places sitemap.
+**Sitemap** — the setting and the generated Events and Business Listings sitemap.
 
 ![Sitemap settings and generated sitemap](screenshots/sitemap.png)
 
@@ -74,7 +74,7 @@ php craft plugin/install iti-events-places
 
 1. Open **Settings → ITI Digital AI-Ready Events & Places**.
 2. Enter the hub name and API key from ITI Digital and save. Modules enabled for your hub then appear.
-3. Enable the Events, Places, Itineraries, llms.txt and Travel Planner modules you need.
+3. Enable the Events, Business Listings, Itineraries, llms.txt and Travel Planner modules you need.
 4. Pick the entries that hold your listing pages and save.
 
 ## Templates
@@ -127,7 +127,7 @@ Yes. Detail pages output ITI Digital's schema, canonical URL and Open Graph data
 Yes. Pick as many listing entries as you need; detail URLs resolve relative to the page they are opened from.
 
 **Does it support cache-invalidation webhooks?**
-Yes. Point the ITI Digital hub at the webhook URL and secret shown in settings; Event, Place and Itinerary changes refresh listings and purge cached detail pages.
+Yes. Point the ITI Digital hub at the webhook URL and secret shown in settings; Event, Business Listing and Itinerary changes refresh listings and purge cached detail pages.
 
 **Why is my canonical URL different from what I expect?**
 Check the canonical URL source and sitemap trailing-slash options in settings.
