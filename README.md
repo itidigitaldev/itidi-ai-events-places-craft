@@ -51,6 +51,10 @@ This plugin requires an active ITI Digital subscription with the Events Calendar
 
 ![Submission form setting and embedded form](screenshots/submission-form.png)
 
+**Travel Planner** — the widget on a regular site page, opened from the floating button.
+
+![Travel Planner widget](screenshots/travel-planner.png)
+
 ## Requirements
 
 - Craft CMS 5.9.0 or later
