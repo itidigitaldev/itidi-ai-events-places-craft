@@ -29,9 +29,27 @@ This plugin requires an active ITI Digital subscription with the Events Calendar
 | --- | --- |
 | ![Events listing](screenshots/events-listing.png) | ![Event detail](screenshots/event-detail.png) |
 
-| Places listing | Plugin settings |
+| Places listing | Place detail |
 | --- | --- |
-| ![Places listing](screenshots/places-listing.png) | ![Plugin settings](screenshots/settings.png) |
+| ![Places listing](screenshots/places-listing.png) | ![Place detail](screenshots/place-detail.png) |
+
+**Plugin settings** — connect your hub, enable modules, and configure the webhook and sitemap.
+
+![Plugin settings](screenshots/settings.png)
+
+![Webhook and sitemap settings](screenshots/settings-webhook-sitemap.png)
+
+**llms.txt** — the setting and the generated file.
+
+![llms.txt settings and generated file](screenshots/llms-txt.png)
+
+**Sitemap** — the setting and the generated Events and Places sitemap.
+
+![Sitemap settings and generated sitemap](screenshots/sitemap.png)
+
+**Submission form** — the setting and the embedded form on a page.
+
+![Submission form setting and embedded form](screenshots/submission-form.png)
 
 ## Requirements
 
