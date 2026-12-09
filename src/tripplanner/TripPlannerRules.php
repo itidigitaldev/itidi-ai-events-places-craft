@@ -3,7 +3,7 @@
 namespace iti\craftitiplugin\tripplanner;
 
 /**
- * WP-equivalent path rules for where the Trip Planner loads: a mode (exclude/include)
+ * WP-equivalent path rules for where the Travel Planner loads: a mode (exclude/include)
  * plus a list of paths, each optionally ending in * to also cover everything under it.
  * Trailing slashes are ignored on both sides, so /events and /events/ are the same page.
  */

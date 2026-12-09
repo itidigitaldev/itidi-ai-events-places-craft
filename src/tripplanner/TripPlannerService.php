@@ -11,7 +11,7 @@ class TripPlannerService extends Component
 {
     /**
      * Set by anything in this plugin that puts ITI widget markup on the page. That markup
-     * already carries the imgoingcalendar-wrapper element the Trip Planner also needs, so
+     * already carries the imgoingcalendar-wrapper element the Travel Planner also needs, so
      * such pages are skipped automatically (the WP plugin does the same).
      */
     public bool $moduleContentRendered = false;
@@ -58,7 +58,7 @@ class TripPlannerService extends Component
             $settings = Plugin::getInstance()->getSettings();
             $event->output = TripPlannerSnippet::inject($event->output, TripPlannerSnippet::html($settings->hubname), $settings->tripPlannerPosition);
         } catch (\Throwable $e) {
-            Craft::warning('Trip Planner injection failed: ' . $e->getMessage(), __METHOD__);
+            Craft::warning('Travel Planner injection failed: ' . $e->getMessage(), __METHOD__);
         }
     }
 }

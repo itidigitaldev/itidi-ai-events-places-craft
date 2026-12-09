@@ -113,7 +113,7 @@ final class ItineraryRenderer
             $initMethod = 'initItineraryListing';
         }
 
-        return $view->renderTemplate('craft-iti-plugin/_partials/listing', [
+        return $view->renderTemplate('iti-events-places/_partials/listing', [
             'containerId' => 'craft-iti-itinerary-' . $context . '-' . StringHelper::UUID(),
             'sanitizedHtml' => SsrHtmlSanitizer::sanitize((string) $response['html']),
             'initMethod' => $initMethod,

@@ -14,8 +14,8 @@
     {% if not settings.isConnected %}
         <form method="post" accept-charset="UTF-8">
             {{ csrfInput() }}
-            {{ actionInput('craft-iti-plugin/settings/connect') }}
-            {{ redirectInput('settings/plugins/craft-iti-plugin') }}
+            {{ actionInput('iti-events-places/settings/connect') }}
+            {{ redirectInput('settings/plugins/iti-events-places') }}
 
             {{ forms.textField({
                 label: 'Hubname',
@@ -55,8 +55,8 @@
 
         <form method="post" accept-charset="UTF-8">
             {{ csrfInput() }}
-            {{ actionInput('craft-iti-plugin/settings/save') }}
-            {{ redirectInput('settings/plugins/craft-iti-plugin') }}
+            {{ actionInput('iti-events-places/settings/save') }}
+            {{ redirectInput('settings/plugins/iti-events-places') }}
 
             {% if settings.moduleStatus['events'] %}
                 {{ forms.lightswitchField({
@@ -121,15 +121,15 @@
 
             {% if settings.moduleStatus['tripPlanner'] ?? false %}
                 {{ forms.lightswitchField({
-                    label: 'Enable Trip Planner',
-                    instructions: 'Load the ITI Digital Trip Planner on site pages. It\'s left off pages that already show ITI content from this plugin.',
+                    label: 'Enable Travel Planner',
+                    instructions: 'Load the ITI Digital Travel Planner on site pages. It\'s left off pages that already show ITI content from this plugin.',
                     id: 'enableTripPlanner',
                     name: 'enableTripPlanner',
                     on: settings.enableTripPlanner,
                 }) }}
 
                 {{ forms.selectField({
-                    label: 'Trip Planner position',
+                    label: 'Travel Planner position',
                     id: 'tripPlannerPosition',
                     name: 'tripPlannerPosition',
                     value: settings.tripPlannerPosition,
@@ -141,7 +141,7 @@
                 }) }}
 
                 {{ forms.selectField({
-                    label: 'Where to load the Trip Planner',
+                    label: 'Where to load the Travel Planner',
                     id: 'tripPlannerLoadingMode',
                     name: 'tripPlannerLoadingMode',
                     value: settings.tripPlannerLoadingMode,
@@ -153,7 +153,7 @@
                 }) }}
 
                 {{ forms.textareaField({
-                    label: 'Trip Planner paths',
+                    label: 'Travel Planner paths',
                     instructions: 'One path per line, e.g. /contact or /blog/*. A trailing * also matches everything under that path. Full URLs are fine. With no paths, “Everywhere except” loads on every page and “Only on” loads nowhere.',
                     id: 'tripPlannerPaths',
                     name: 'tripPlannerPaths',
@@ -162,7 +162,7 @@
                     class: 'code',
                 }) }}
             {% else %}
-                <p class="light">{{ 'Trip Planner: not available on this hub.' }}</p>
+                <p class="light">{{ 'Travel Planner: not available on this hub.' }}</p>
             {% endif %}
 
             <hr>
@@ -383,7 +383,7 @@
                 label: 'Webhook URL',
                 instructions: 'Configure this URL in the ITI Digital dashboard\'s webhook settings for this hub.',
                 id: 'webhookUrl',
-                value: siteUrl(craft.app.config.general.actionTrigger ~ '/craft-iti-plugin/webhook/purge-cache'),
+                value: siteUrl(craft.app.config.general.actionTrigger ~ '/iti-events-places/webhook/purge-cache'),
                 disabled: true,
             }) }}
 
@@ -421,8 +421,8 @@
 
         <form method="post" accept-charset="UTF-8" onsubmit="return confirm('Disconnect from ITI Digital?');">
             {{ csrfInput() }}
-            {{ actionInput('craft-iti-plugin/settings/disconnect') }}
-            {{ redirectInput('settings/plugins/craft-iti-plugin') }}
+            {{ actionInput('iti-events-places/settings/disconnect') }}
+            {{ redirectInput('settings/plugins/iti-events-places') }}
 
             <div class="buttons">
                 <button type="submit" class="btn">{{ 'Disconnect' }}</button>

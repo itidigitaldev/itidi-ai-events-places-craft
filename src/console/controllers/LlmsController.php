@@ -7,7 +7,7 @@ use iti\craftitiplugin\Plugin;
 use yii\console\ExitCode;
 
 /**
- * Regenerates llms.txt, e.g. after a deploy: `craft craft-iti-plugin/llms/generate`.
+ * Regenerates llms.txt, e.g. after a deploy: `craft iti-events-places/llms/generate`.
  */
 class LlmsController extends Controller
 {

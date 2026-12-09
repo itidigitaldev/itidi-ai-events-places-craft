@@ -17,7 +17,7 @@ class DetailController extends Controller
             throw new NotFoundHttpException();
         }
 
-        return $this->renderTemplate('craft-iti-plugin/event-detail', ['id' => $id]);
+        return $this->renderTemplate('iti-events-places/event-detail', ['id' => $id]);
     }
 
     public function actionPlace(string $id): Response
@@ -26,6 +26,6 @@ class DetailController extends Controller
             throw new NotFoundHttpException();
         }
 
-        return $this->renderTemplate('craft-iti-plugin/place-detail', ['id' => $id]);
+        return $this->renderTemplate('iti-events-places/place-detail', ['id' => $id]);
     }
 }

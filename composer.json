@@ -1,6 +1,6 @@
 {
-    "name": "iti-digital/itidi-ai-events-places-craft",
-    "description": "Server-side rendered, SEO-friendly Events, Places and Itineraries from the ITI Digital platform for Craft CMS, with clean URLs, structured data, sitemap, llms.txt and Trip Planner.",
+    "name": "iti-digital/craft-ai-events-places",
+    "description": "Turn your ITI Digital events, places and itineraries into crawlable Craft pages built for Google and AI search.",
     "type": "craft-plugin",
     "keywords": [
         "craft",
@@ -50,7 +50,7 @@
     },
     "extra": {
         "name": "ITI Digital AI-Ready Events & Places",
-        "handle": "craft-iti-plugin",
+        "handle": "iti-events-places",
         "developer": "ITI Digital",
         "developerUrl": "https://iti-digital.com",
         "documentationUrl": "https://github.com/itidigitaldev/itidi-ai-events-places-craft/blob/main/README.md",

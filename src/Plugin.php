@@ -98,23 +98,23 @@ class Plugin extends BasePlugin
                 // root ("e/123") - the wildcard pair can't, since it requires a
                 // literal "/" before "e/"/"p/", which a root-level path has no
                 // room for. Both pairs are needed; don't collapse back to two.
-                $event->rules['<prefix:.*>/e/<id:[^\/]+>'] = 'craft-iti-plugin/detail/event';
-                $event->rules['<prefix:.*>/p/<id:[^\/]+>'] = 'craft-iti-plugin/detail/place';
-                $event->rules['e/<id:[^\/]+>'] = 'craft-iti-plugin/detail/event';
-                $event->rules['p/<id:[^\/]+>'] = 'craft-iti-plugin/detail/place';
-                $event->rules['sitemap-events-places.xml'] = 'craft-iti-plugin/sitemap/index';
-                $event->rules['llms.txt'] = 'craft-iti-plugin/llms/index';
+                $event->rules['<prefix:.*>/e/<id:[^\/]+>'] = 'iti-events-places/detail/event';
+                $event->rules['<prefix:.*>/p/<id:[^\/]+>'] = 'iti-events-places/detail/place';
+                $event->rules['e/<id:[^\/]+>'] = 'iti-events-places/detail/event';
+                $event->rules['p/<id:[^\/]+>'] = 'iti-events-places/detail/place';
+                $event->rules['sitemap-events-places.xml'] = 'iti-events-places/sitemap/index';
+                $event->rules['llms.txt'] = 'iti-events-places/llms/index';
 
                 $settings = $this->getSettings();
-                // Settings can reach here unvalidated via a config/craft-iti-plugin.php override, which
+                // Settings can reach here unvalidated via a config/iti-events-places.php override, which
                 // bypasses Settings::validate()'s empty-value fallback - guard here too, since an empty
                 // segment would compile into a rule matching every single-segment path on the site.
                 $eventRoute = $settings->singleEventRoute ?: 'event';
                 $placeRoute = $settings->singlePlaceRoute ?: 'place';
                 // ??=, not =: a configured route that collides with one of the fixed routes above must
                 // leave the existing rule intact rather than overwrite it.
-                $event->rules[$eventRoute . '/<id:[^\/]+>'] ??= 'craft-iti-plugin/detail/event';
-                $event->rules[$placeRoute . '/<id:[^\/]+>'] ??= 'craft-iti-plugin/detail/place';
+                $event->rules[$eventRoute . '/<id:[^\/]+>'] ??= 'iti-events-places/detail/event';
+                $event->rules[$placeRoute . '/<id:[^\/]+>'] ??= 'iti-events-places/detail/place';
             }
         );
 
@@ -276,7 +276,7 @@ class Plugin extends BasePlugin
             }
         }
 
-        return $controller->renderTemplate('craft-iti-plugin/settings', [
+        return $controller->renderTemplate('iti-events-places/settings', [
             'settings' => $settings,
             'itineraryListingEntries' => self::entriesById($settings->itineraryListingEntryIds),
             'itineraryDetailEntries' => self::entriesById($settings->itineraryDetailEntryIds),

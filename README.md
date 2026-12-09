@@ -1,8 +1,12 @@
 # ITI Digital AI-Ready Events & Places for Craft CMS
 
-SEO-friendly Events, Places, Itineraries and Trip Planner integration for Craft CMS, powered by the [ITI Digital](https://iti-digital.com) platform. It is the Craft counterpart of the [WordPress plugin](https://wordpress.org/plugins/itidi-ai-events-places/).
+Turn your ITI Digital events, places and itineraries into crawlable Craft pages built for Google and AI search.
 
-Tourism content is rendered server-side so search engines and AI crawlers see real HTML, with clean URLs, structured data, a sitemap and `llms.txt` generated for you.
+ITI Digital AI-Ready Events & Places is built for destination marketing organizations, CVBs, chambers and the agencies that run their Craft sites. It brings your live events, places and itineraries from ITI Digital into Craft CMS as real, server-rendered pages that search engines and AI assistants can read, index and recommend. Every event and place gets its own clean URL, structured data, a place in your sitemap and an entry in llms.txt, all generated for you and kept up to date automatically.
+
+## Before you install
+
+This plugin requires an active ITI Digital subscription with the Events Calendar and/or Business Listings modules, plus an API key from your ITI Digital account. It will not work without one. Not an ITI Digital client yet? [Contact us](https://iti-digital.com) to see a demo. Already a client? Contact your Client Success Manager for your API key.
 
 ## Features
 
@@ -14,7 +18,7 @@ Tourism content is rendered server-side so search engines and AI crawlers see re
 - Dynamic events/places sitemap, added to SEOmatic's sitemap index automatically
 - Authenticated webhook for real-time cache invalidation (Blitz supported)
 - `/llms.txt` generation for AI crawler discovery
-- Trip Planner widget with placement and path rules
+- Travel Planner widget with placement and path rules
 - Event and Place submission forms
 - `dataLayer` analytics events on detail pages
 - Optional Craft search integration
@@ -40,15 +44,15 @@ Tourism content is rendered server-side so search engines and AI crawlers see re
 From the Craft Plugin Store, search for "ITI Digital AI-Ready Events & Places", or with Composer:
 
 ```bash
-composer require iti-digital/itidi-ai-events-places-craft
-php craft plugin/install craft-iti-plugin
+composer require iti-digital/craft-ai-events-places
+php craft plugin/install iti-events-places
 ```
 
 ## Setup
 
 1. Open **Settings → ITI Digital AI-Ready Events & Places**.
 2. Enter the hub name and API key from ITI Digital and save. Modules enabled for your hub then appear.
-3. Enable the Events, Places, Itineraries, llms.txt and Trip Planner modules you need.
+3. Enable the Events, Places, Itineraries, llms.txt and Travel Planner modules you need.
 4. Pick the entries that hold your listing pages and save.
 
 ## Templates
@@ -68,7 +72,7 @@ Detail pages are served at `<listing page>/e/<id>` and `<listing page>/p/<id>`. 
 When enabled, `web/llms.txt` is generated from the listing pages you pick, between `<!-- BEGIN/END ITI Digital llms.txt -->` markers so an existing file can be appended to safely. Regenerate manually with:
 
 ```bash
-php craft craft-iti-plugin/llms/generate
+php craft iti-events-places/llms/generate
 ```
 
 Run it as the web server's user so the file stays writable by PHP.

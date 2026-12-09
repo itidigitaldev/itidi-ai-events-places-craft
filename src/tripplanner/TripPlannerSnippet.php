@@ -3,7 +3,7 @@
 namespace iti\craftitiplugin\tripplanner;
 
 /**
- * The Trip Planner widget markup and where it goes in a finished page. The element id
+ * The Travel Planner widget markup and where it goes in a finished page. The element id
  * must stay the literal "imgoingcalendar-wrapper" - the widget script looks it up by
  * that exact id, which is also why it can't share a page with other plugin widgets.
  */

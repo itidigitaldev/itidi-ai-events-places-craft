@@ -13,8 +13,8 @@ Initial public release.
 - Dynamic events/places XML sitemap, also added to SEOmatic's sitemap index when SEOmatic is installed.
 - Authenticated webhook endpoint for Event, Place, Itinerary and module-status updates, with cache purging (Blitz supported).
 - Itineraries module: `craft.craftIti.itinerariesList()` and `itineraryDetail()`.
-- `/llms.txt` generation for Event, Place and Itinerary discovery, safe to append to an existing hand-written file, plus a `craft-iti-plugin/llms/generate` console command.
-- Trip Planner widget injection with configurable placement and include/exclude path rules.
+- `/llms.txt` generation for Event, Place and Itinerary discovery, safe to append to an existing hand-written file, plus a `iti-events-places/llms/generate` console command.
+- Travel Planner widget injection with configurable placement and include/exclude path rules.
 - Event and Place submission form embeds.
 - Analytics-friendly `dataLayer` tracking on detail pages.
 - Configurable default listing limits.

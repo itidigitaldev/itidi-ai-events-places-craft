@@ -89,7 +89,7 @@ class SettingsController extends Controller
             return $this->asModelFailure($settings, $message, 'settings');
         }
 
-        return $this->asSuccess('Connected to ITI Digital.', redirect: 'settings/plugins/craft-iti-plugin');
+        return $this->asSuccess('Connected to ITI Digital.', redirect: 'settings/plugins/iti-events-places');
     }
 
     public function actionSave(): ?Response
@@ -100,7 +100,7 @@ class SettingsController extends Controller
 
         if (!$settings->isConnected) {
             $this->setFailFlash('Connect to a hub before enabling modules.');
-            return $this->redirect('settings/plugins/craft-iti-plugin');
+            return $this->redirect('settings/plugins/iti-events-places');
         }
 
         $settings->enableEvents = (bool) $this->request->getBodyParam('enableEvents', false) && !empty($settings->moduleStatus['events']);
@@ -146,7 +146,7 @@ class SettingsController extends Controller
         }
 
         // Same rule as the itinerary and llms pickers: these inputs, including the enable
-        // switch, only exist on the form while the Trip Planner section is visible, so
+        // switch, only exist on the form while the Travel Planner section is visible, so
         // don't wipe any of them when it's hidden.
         if (!empty($settings->moduleStatus['tripPlanner'])) {
             $settings->enableTripPlanner = (bool) $this->request->getBodyParam('enableTripPlanner', false);
@@ -196,7 +196,7 @@ class SettingsController extends Controller
             'tripPlannerPaths' => $settings->tripPlannerPaths,
         ]);
 
-        return $this->asSuccess('Settings saved.', redirect: 'settings/plugins/craft-iti-plugin');
+        return $this->asSuccess('Settings saved.', redirect: 'settings/plugins/iti-events-places');
     }
 
     public function actionDisconnect(): ?Response
@@ -242,6 +242,6 @@ class SettingsController extends Controller
             'tripPlannerPaths' => $settings->tripPlannerPaths,
         ]);
 
-        return $this->asSuccess('Disconnected.', redirect: 'settings/plugins/craft-iti-plugin');
+        return $this->asSuccess('Disconnected.', redirect: 'settings/plugins/iti-events-places');
     }
 }

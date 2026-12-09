@@ -115,7 +115,7 @@ class CraftItiVariable
         } catch (ContentNotFoundException $e) {
             Craft::$app->getResponse()->setStatusCode($e->statusCode);
 
-            $html = Craft::$app->getView()->renderTemplate('craft-iti-plugin/_partials/detail-not-found', [
+            $html = Craft::$app->getView()->renderTemplate('iti-events-places/_partials/detail-not-found', [
                 'title' => $e->getMessage(),
                 'message' => $e->bodyMessage,
             ]);
@@ -160,7 +160,7 @@ class CraftItiVariable
             $seoData = SeoDataFactory::fromDetailResponse($seo, $currentUrl, $canonicalSourceUrl);
         }
 
-        $html = Craft::$app->getView()->renderTemplate('craft-iti-plugin/_partials/detail', [
+        $html = Craft::$app->getView()->renderTemplate('iti-events-places/_partials/detail', [
             'sourceId' => $prefix . '-source-' . $uuid,
             'shadowId' => $prefix . '-shadow-' . $uuid,
             'sanitizedHtml' => SsrHtmlSanitizer::sanitize($response['html']),
@@ -223,7 +223,7 @@ class CraftItiVariable
         try {
             $response = $api->fetchListing($settings->hubname, $settings->apiKey, $filters, $listingBaseUrl, $detailBaseUrl, $page);
         } catch (ContentApiException) {
-            return Craft::$app->getView()->renderTemplate('craft-iti-plugin/_partials/widget-fallback', [
+            return Craft::$app->getView()->renderTemplate('iti-events-places/_partials/widget-fallback', [
                 'hubname' => $settings->hubname,
                 'typeSegment' => $type,
             ]);
@@ -233,7 +233,7 @@ class CraftItiVariable
         $this->registerJsFiles($response['assets']['js'] ?? []);
         Craft::$app->getView()->registerAssetBundle(ListingInitAsset::class);
 
-        return Craft::$app->getView()->renderTemplate('craft-iti-plugin/_partials/listing', [
+        return Craft::$app->getView()->renderTemplate('iti-events-places/_partials/listing', [
             'containerId' => 'craft-iti-' . $type . '-' . StringHelper::UUID(),
             'sanitizedHtml' => SsrHtmlSanitizer::sanitize($response['html']),
             'initMethod' => $type === 'events' ? 'initEventListing' : 'initPlaceListing',
@@ -299,7 +299,7 @@ class CraftItiVariable
 
         Craft::$app->getView()->registerJsFile('https://imgoingcalendar.com/imgoingscript.js', ['async' => true]);
 
-        return Craft::$app->getView()->renderTemplate('craft-iti-plugin/_partials/submission-form', [
+        return Craft::$app->getView()->renderTemplate('iti-events-places/_partials/submission-form', [
             'route' => $route,
         ]);
     }
