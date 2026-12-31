@@ -54,7 +54,7 @@ final class ItineraryRenderer
         } catch (ContentApiException $e) {
             Craft::warning('Itinerary listing failed: ' . $e->getMessage(), __METHOD__);
             UncacheableResponse::mark();
-            return '';
+            return UncacheableResponse::MARKER;
         }
 
         return $this->render($response, 'listing');
@@ -79,7 +79,7 @@ final class ItineraryRenderer
         } catch (ContentApiException $e) {
             Craft::warning('Itinerary detail failed: ' . $e->getMessage(), __METHOD__);
             UncacheableResponse::mark();
-            return '';
+            return UncacheableResponse::MARKER;
         }
 
         return $this->render($response, 'detail');

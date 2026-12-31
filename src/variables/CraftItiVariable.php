@@ -124,7 +124,7 @@ class CraftItiVariable
                 'message' => $e->bodyMessage,
             ]);
 
-            return ['html' => $html, 'seo' => null];
+            return ['html' => $html . UncacheableResponse::MARKER, 'seo' => null];
         } catch (ContentUnavailableException $e) {
             // 503, not 404/410: search engines come back for this instead of dropping it.
             Craft::warning('Detail page unavailable: ' . $e->getMessage(), __METHOD__);
@@ -137,7 +137,7 @@ class CraftItiVariable
                 'message' => 'This page could not be loaded right now. Please try again in a few minutes.',
             ]);
 
-            return ['html' => $html, 'seo' => null];
+            return ['html' => $html . UncacheableResponse::MARKER, 'seo' => null];
         }
 
         $notAvailable = !empty($response['notAvailable']);
@@ -194,7 +194,7 @@ class CraftItiVariable
             ],
         ]);
 
-        return ['html' => $html, 'seo' => $seoData];
+        return ['html' => $notAvailable ? $html . UncacheableResponse::MARKER : $html, 'seo' => $seoData];
     }
 
     /**
@@ -246,7 +246,7 @@ class CraftItiVariable
             return Craft::$app->getView()->renderTemplate('iti-events-places/_partials/widget-fallback', [
                 'hubname' => $settings->hubname,
                 'typeSegment' => $type,
-            ]);
+            ]) . UncacheableResponse::MARKER;
         }
 
         $this->registerCssFiles($response['assets']['css'] ?? []);

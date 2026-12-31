@@ -13,14 +13,20 @@ use yii\web\Response;
  */
 final class UncacheableResponse
 {
-    private const TEMPLATE_CACHE_SECONDS = 30;
+    /**
+     * Appended to fallback output. Craft's {% cache %} and Blitz both refuse to store anything
+     * containing this string (meant for pending image transforms), and it is the only way to
+     * stop them that also covers nested {% cache %} blocks and a later hit on an inner one.
+     */
+    public const MARKER = '<!-- assets/generate-transform -->';
 
     public static function mark(): void
     {
-        // A {% cache %} tag can't be switched off from inside it, only given a short life.
-        // Craft ignores that lifetime unless the block has collected at least one tag.
-        Craft::$app->getElements()->collectCacheTags(['iti-events-places-fallback']);
-        Craft::$app->getElements()->setCacheExpiryDate(new \DateTime('+' . self::TEMPLATE_CACHE_SECONDS . ' seconds'));
+        // Console renders (queued emails and the like) have no response or page cache.
+        if (Craft::$app->getRequest()->getIsConsoleRequest()) {
+            return;
+        }
+
         // Hosts and CDNs.
         Craft::$app->getResponse()->setNoCacheHeaders();
 
@@ -36,6 +42,10 @@ final class UncacheableResponse
     public static function markErrorPage(): void
     {
         self::mark();
+
+        if (Craft::$app->getRequest()->getIsConsoleRequest()) {
+            return;
+        }
 
         if (!class_exists(Seomatic::class) || !Craft::$app->getPlugins()->isPluginEnabled('seomatic')) {
             return;
