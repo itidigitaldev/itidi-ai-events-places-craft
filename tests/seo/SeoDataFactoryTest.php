@@ -313,4 +313,52 @@ class SeoDataFactoryTest extends TestCase
 
         $this->assertSame('https://mysite.com/e/some-event-abc123', $seoData->canonicalUrl);
     }
+
+    public function testSiteUrlTakesItsOriginFromTheSiteBaseUrlNotTheRequestHost(): void
+    {
+        $url = SeoDataFactory::toSiteUrl('http://other-host.example/events/e/123?page_no=2', 'https://mysite.com/');
+
+        $this->assertSame('https://mysite.com/events/e/123?page_no=2', $url);
+    }
+
+    public function testSiteUrlKeepsTheRequestPathForASiteInASubfolder(): void
+    {
+        $url = SeoDataFactory::toSiteUrl('https://other-host.example/fr/events/e/123', 'https://mysite.com:8443/fr/');
+
+        $this->assertSame('https://mysite.com:8443/fr/events/e/123', $url);
+    }
+
+    public function testSiteUrlFallsBackToTheRequestUrlWhenTheSiteBaseUrlHasNoHost(): void
+    {
+        $this->assertSame('https://mysite.com/e/123', SeoDataFactory::toSiteUrl('https://mysite.com/e/123', '/'));
+        $this->assertSame('https://mysite.com/e/123', SeoDataFactory::toSiteUrl('https://mysite.com/e/123', null));
+    }
+
+    public function testGraphWrappedStructuredDataHostIsRewritten(): void
+    {
+        $seoData = SeoDataFactory::fromDetailResponse([
+            'structuredData' => [
+                '@context' => 'https://schema.org',
+                '@graph' => [
+                    [
+                        '@type' => 'BreadcrumbList',
+                        'itemListElement' => [
+                            ['@type' => 'ListItem', 'item' => 'https://hub.example/events'],
+                        ],
+                    ],
+                    [
+                        '@type' => 'Event',
+                        'url' => 'https://hub.example/events/e/123',
+                        'organizer' => ['url' => 'https://organizer.example/profile'],
+                    ],
+                ],
+            ],
+        ], 'https://mysite.com/events/e/123');
+
+        $graph = $seoData->structuredData['@graph'];
+        $this->assertSame('https://schema.org', $seoData->structuredData['@context']);
+        $this->assertSame('https://mysite.com/events', $graph[0]['itemListElement'][0]['item']);
+        $this->assertSame('https://mysite.com/events/e/123', $graph[1]['url']);
+        $this->assertSame('https://organizer.example/profile', $graph[1]['organizer']['url']);
+    }
 }

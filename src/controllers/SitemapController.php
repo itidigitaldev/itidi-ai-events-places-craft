@@ -34,7 +34,10 @@ class SitemapController extends Controller
             throw new ServerErrorHttpException('Could not generate sitemap.', 0, $e);
         }
 
-        $xml = SeoDataFactory::rewriteLocTags($xml, Craft::$app->getRequest()->getAbsoluteUrl());
+        $xml = SeoDataFactory::rewriteLocTags($xml, SeoDataFactory::toSiteUrl(
+            Craft::$app->getRequest()->getAbsoluteUrl(),
+            Craft::$app->getSites()->getCurrentSite()->getBaseUrl(),
+        ));
         $xml = SitemapUrlFormatter::rewriteLocTags(
             $xml,
             $settings->sitemapTrailingSlash,

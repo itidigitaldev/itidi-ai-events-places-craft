@@ -138,7 +138,10 @@ class CraftItiVariable
         $prefix = 'craft-iti-' . $type;
         $uuid = StringHelper::UUID();
 
-        $currentUrl = Craft::$app->getRequest()->getAbsoluteUrl();
+        $currentUrl = SeoDataFactory::toSiteUrl(
+            Craft::$app->getRequest()->getAbsoluteUrl(),
+            Craft::$app->getSites()->getCurrentSite()->getBaseUrl(),
+        );
         $seo = $response['seo'] ?? [];
         $rawId = AbstractContentApi::extractRawId($id);
 

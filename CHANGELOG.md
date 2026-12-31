@@ -1,5 +1,12 @@
 # Release Notes for ITI Digital AI-Ready Events & Places
 
+## 1.0.1 - 2026-12-31
+
+### Fixed
+- Event and Business Listing detail pages no longer return a server error on sites that have no `_layout` template.
+- Canonical URLs, structured data and sitemap URLs now use the site's configured base URL, not the hostname of the incoming request, which SEOmatic could cache and serve to later visitors.
+- Structured data wrapped in `@graph` now has its URLs rewritten to the site's domain.
+
 ## 1.0.0 - 2026-10-15
 
 Initial public release.

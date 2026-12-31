@@ -1,0 +1,16 @@
+{# Used by the detail pages only when the site has no `_layout` template of its own. #}
+<!DOCTYPE html>
+<html lang="{{ craft.app.language }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {# SEOmatic writes its own title and description. #}
+    {% if not craft.app.plugins.isPluginEnabled('seomatic') %}
+        <title>{% block title %}{{ siteName }}{% endblock %}</title>
+        <meta name="description" content="{% block metaDescription %}{% endblock %}">
+    {% endif %}
+</head>
+<body>
+    <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

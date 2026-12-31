@@ -16,6 +16,24 @@ final class SeoDataFactory
         );
     }
 
+    /**
+     * The request URL moved onto the site's configured origin. The request's host comes from
+     * the Host header, so it must never reach anything that gets cached - SEOmatic caches a
+     * page's canonical tag by URI alone and would serve that host to every later visitor.
+     */
+    public static function toSiteUrl(string $requestUrl, ?string $siteBaseUrl): string
+    {
+        $host = parse_url((string) $siteBaseUrl, PHP_URL_HOST);
+        if (!is_string($host) || $host === '') {
+            return $requestUrl;
+        }
+
+        $scheme = parse_url((string) $siteBaseUrl, PHP_URL_SCHEME) ?: parse_url($requestUrl, PHP_URL_SCHEME);
+        $port = parse_url((string) $siteBaseUrl, PHP_URL_PORT);
+
+        return self::replaceHost($requestUrl, $scheme . '://' . $host . ($port !== null ? ':' . $port : ''));
+    }
+
     public static function rewriteLocTags(string $xml, string $currentUrl): string
     {
         $targetOrigin = self::buildTargetOrigin($currentUrl);
@@ -35,9 +53,20 @@ final class SeoDataFactory
 
         $targetOrigin = self::buildTargetOrigin($currentUrl);
 
+        if (isset($structuredData['@graph']) && is_array($structuredData['@graph'])) {
+            $structuredData['@graph'] = self::rewriteSchemaObjects($structuredData['@graph'], $targetOrigin);
+
+            return $structuredData;
+        }
+
+        return self::rewriteSchemaObjects($structuredData, $targetOrigin);
+    }
+
+    private static function rewriteSchemaObjects(array $objects, string $targetOrigin): array
+    {
         return array_map(
             fn ($schemaObject) => is_array($schemaObject) ? self::rewriteSchemaObject($schemaObject, $targetOrigin) : $schemaObject,
-            $structuredData
+            $objects
         );
     }
 
