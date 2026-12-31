@@ -1,0 +1,52 @@
+<?php
+
+namespace iti\craftitiplugin\helpers;
+
+use Craft;
+use nystudio107\seomatic\Seomatic;
+use putyourlightson\blitz\Blitz;
+use yii\web\Response;
+
+/**
+ * Keeps a fallback or error response out of the caches. Stored, it would go on being
+ * served long after ITI Digital is back.
+ */
+final class UncacheableResponse
+{
+    private const TEMPLATE_CACHE_SECONDS = 30;
+
+    public static function mark(): void
+    {
+        // A {% cache %} tag can't be switched off from inside it, only given a short life.
+        // Craft ignores that lifetime unless the block has collected at least one tag.
+        Craft::$app->getElements()->collectCacheTags(['iti-events-places-fallback']);
+        Craft::$app->getElements()->setCacheExpiryDate(new \DateTime('+' . self::TEMPLATE_CACHE_SECONDS . ' seconds'));
+        // Hosts and CDNs.
+        Craft::$app->getResponse()->setNoCacheHeaders();
+
+        if (class_exists(Blitz::class) && Craft::$app->getPlugins()->isPluginEnabled('blitz')) {
+            Blitz::$plugin->generateCache->options->cachingEnabled = false;
+        }
+    }
+
+    /**
+     * For a detail page that failed: SEOmatic loaded this URL's head tags before the failure
+     * was known and caches them as rendered, "noindex" included. Forget them afterwards.
+     */
+    public static function markErrorPage(): void
+    {
+        self::mark();
+
+        if (!class_exists(Seomatic::class) || !Craft::$app->getPlugins()->isPluginEnabled('seomatic')) {
+            return;
+        }
+
+        $path = Craft::$app->getRequest()->getPathInfo();
+        $siteId = Craft::$app->getSites()->getCurrentSite()->id;
+
+        // Craft renders templates while preparing the response, after the request events.
+        Craft::$app->getResponse()->on(Response::EVENT_AFTER_PREPARE, function() use ($path, $siteId) {
+            Seomatic::$plugin->metaContainers->invalidateContainerCacheByPath($path, $siteId);
+        });
+    }
+}

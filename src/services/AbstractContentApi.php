@@ -186,6 +186,11 @@ abstract class AbstractContentApi extends Component
                 'limit' => $limit,
             ]);
 
+            // Thrown rather than returned empty, so the failure isn't cached as "no results".
+            if (isset($data['error'])) {
+                throw new ContentApiException('ITI Digital returned an error response.');
+            }
+
             $items = $data[$this->typeSegment()] ?? [];
             return is_array($items) ? array_values(array_filter($items, 'is_array')) : [];
         }, self::SEARCH_CACHE_TTL);

@@ -2,6 +2,7 @@
 
 namespace iti\craftitiplugin\services;
 
+use iti\craftitiplugin\helpers\UncacheableResponse;
 use Craft;
 use craft\helpers\StringHelper;
 use craft\web\View;
@@ -52,6 +53,7 @@ final class ItineraryRenderer
             $response = Plugin::getInstance()->itinerariesApi->fetchItineraryListing($settings->hubname, $settings->resolvedApiKey(), $widgetCode);
         } catch (ContentApiException $e) {
             Craft::warning('Itinerary listing failed: ' . $e->getMessage(), __METHOD__);
+            UncacheableResponse::mark();
             return '';
         }
 
@@ -76,6 +78,7 @@ final class ItineraryRenderer
             $response = Plugin::getInstance()->itinerariesApi->fetchItineraryDetail($settings->hubname, $settings->resolvedApiKey(), $id);
         } catch (ContentApiException $e) {
             Craft::warning('Itinerary detail failed: ' . $e->getMessage(), __METHOD__);
+            UncacheableResponse::mark();
             return '';
         }
 

@@ -250,7 +250,7 @@ class Plugin extends BasePlugin
     public function handleLegacyListingLink(): void
     {
         $request = Craft::$app->getRequest();
-        if ($request->getIsConsoleRequest() || !$request->getIsGet()) {
+        if ($request->getIsConsoleRequest() || !($request->getIsGet() || $request->getIsHead())) {
             return;
         }
 

@@ -2,6 +2,7 @@
 
 namespace iti\craftitiplugin\variables;
 
+use iti\craftitiplugin\helpers\UncacheableResponse;
 use Craft;
 use craft\helpers\StringHelper;
 use craft\helpers\UrlHelper;
@@ -67,12 +68,12 @@ class CraftItiVariable
         return ['html' => $this->markup($result['html']), 'seo' => $result['seo'], 'contentType' => 'places'];
     }
 
-    public function searchEvents(?string $term, ?string $detailBaseUrl = null): array
+    public function searchEvents(mixed $term, ?string $detailBaseUrl = null): array
     {
         return $this->search('events', $term, $detailBaseUrl);
     }
 
-    public function searchPlaces(?string $term, ?string $detailBaseUrl = null): array
+    public function searchPlaces(mixed $term, ?string $detailBaseUrl = null): array
     {
         return $this->search('places', $term, $detailBaseUrl);
     }
@@ -116,6 +117,7 @@ class CraftItiVariable
             $response = $api->fetchDetail($settings->hubname, $settings->resolvedApiKey(), $id, $listingBaseUrl, $detailBaseUrl);
         } catch (ContentNotFoundException $e) {
             Craft::$app->getResponse()->setStatusCode($e->statusCode);
+            UncacheableResponse::markErrorPage();
 
             $html = Craft::$app->getView()->renderTemplate('iti-events-places/_partials/detail-not-found', [
                 'title' => $e->getMessage(),
@@ -128,6 +130,7 @@ class CraftItiVariable
             Craft::warning('Detail page unavailable: ' . $e->getMessage(), __METHOD__);
             Craft::$app->getResponse()->setStatusCode(503);
             Craft::$app->getResponse()->getHeaders()->set('Retry-After', '120');
+            UncacheableResponse::markErrorPage();
 
             $html = Craft::$app->getView()->renderTemplate('iti-events-places/_partials/detail-not-found', [
                 'title' => 'Temporarily unavailable',
@@ -141,6 +144,7 @@ class CraftItiVariable
 
         if ($notAvailable) {
             Craft::$app->getResponse()->setStatusCode($response['notAvailableStatusCode'] ?? $this->notFoundStatusCode($type));
+            UncacheableResponse::markErrorPage();
         }
 
         $this->registerCssFiles($response['assets']['css'] ?? []);
@@ -237,6 +241,8 @@ class CraftItiVariable
         try {
             $response = $api->fetchListing($settings->hubname, $settings->resolvedApiKey(), $filters, $listingBaseUrl, $detailBaseUrl, $page);
         } catch (ContentApiException) {
+            UncacheableResponse::mark();
+
             return Craft::$app->getView()->renderTemplate('iti-events-places/_partials/widget-fallback', [
                 'hubname' => $settings->hubname,
                 'typeSegment' => $type,
@@ -256,7 +262,7 @@ class CraftItiVariable
         ]);
     }
 
-    private function search(string $type, ?string $term, ?string $detailBaseUrl): array
+    private function search(string $type, mixed $term, ?string $detailBaseUrl): array
     {
         $settings = Plugin::getInstance()->getSettings();
 
@@ -268,7 +274,8 @@ class CraftItiVariable
             return [];
         }
 
-        $term = trim((string) $term);
+        // Whatever ?q= held: a visitor can send ?q[]=x.
+        $term = is_string($term) ? trim($term) : '';
 
         if ($term === '') {
             return [];
@@ -287,6 +294,8 @@ class CraftItiVariable
         try {
             $items = $api->search($settings->hubname, $settings->resolvedApiKey(), $term);
         } catch (ContentApiException) {
+            UncacheableResponse::mark();
+
             return [];
         }
 

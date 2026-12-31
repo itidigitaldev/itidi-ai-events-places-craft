@@ -27,8 +27,9 @@ class SitemapApi extends Component
 
         $xml = (string) $response->getBody();
 
-        if ($xml === '') {
-            throw new ContentApiException('ITI Digital returned an empty sitemap.');
+        // A refused key comes back as a 200 with a JSON error, which must not be served as XML.
+        if (!str_contains($xml, '<urlset') && !str_contains($xml, '<sitemapindex')) {
+            throw new ContentApiException('ITI Digital did not return a sitemap.');
         }
 
         return $xml;

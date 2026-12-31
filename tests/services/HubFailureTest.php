@@ -2,6 +2,8 @@
 
 namespace iti\craftitiplugin\tests\services;
 
+use yii\caching\ArrayCache;
+use iti\craftitiplugin\services\SitemapApi;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
@@ -99,5 +101,34 @@ class HubFailureTest extends TestCase
         } catch (ContentApiException $e) {
             $this->assertStringNotContainsString('sup3r-secret', (string) $e);
         }
+    }
+
+    public function testARefusedKeyDoesNotBecomeTheSitemap(): void
+    {
+        $reply = new Response(200, [], '{"error":"The provided API key is invalid.","code":"API_KEY_INVALID"}');
+        $api = new SitemapApi(['httpClient' => new Client(['handler' => HandlerStack::create(new MockHandler([$reply]))])]);
+
+        $this->expectException(ContentApiException::class);
+
+        $api->fetchSitemapXml('hub', 'key');
+    }
+
+    public function testAnEmptyButRealSitemapIsAccepted(): void
+    {
+        $reply = new Response(200, [], '<?xml version="1.0"?><urlset/>');
+        $api = new SitemapApi(['httpClient' => new Client(['handler' => HandlerStack::create(new MockHandler([$reply]))])]);
+
+        $this->assertStringContainsString('<urlset', $api->fetchSitemapXml('hub', 'key'));
+    }
+
+    public function testARefusedKeyIsNotCachedAsAnEmptySearchResult(): void
+    {
+        $api = self::api(EventsApi::class, new Response(200, [], '{"error":"The provided API key is invalid."}'));
+        $api->cache = new ArrayCache();
+        $api->trailingSlash = false;
+
+        $this->expectException(ContentApiException::class);
+
+        $api->search('hub', 'key', 'jazz');
     }
 }

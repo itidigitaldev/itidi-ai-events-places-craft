@@ -102,7 +102,7 @@ Run it as the web server's user so the file stays writable by PHP.
 
 ## Webhook
 
-Configure the webhook URL and secret shown in the plugin settings in your ITI Digital hub. Listing and detail content is fetched live; with Blitz installed, the webhook also refreshes the cached pages. Purge host or CDN caches yourself. Where admin changes are disabled, module-status updates can't be saved (the webhook answers 409): change modules in development and deploy.
+Configure the webhook URL and secret shown in the plugin settings in your ITI Digital hub. Listing and detail content is fetched live; with Blitz installed, the webhook also refreshes the cached pages (the whole Blitz cache when SEOmatic is installed too, so no page keeps old head tags). Purge host or CDN caches yourself. Where admin changes are disabled, module-status updates can't be saved (the webhook answers 409): change modules in development and deploy.
 
 ## Important notes
 

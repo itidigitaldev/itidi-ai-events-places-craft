@@ -16,6 +16,8 @@
 - Legacy redirects also work when the old link points at the new listing page, and only the listing URL of the module in use is required.
 - Cached listing pages are refreshed by the webhook when the listing URL is relative (such as `/events`), and single-item pages are refreshed too.
 - Unexpected data from ITI Digital no longer causes a server error.
+- Pages rendered during an outage are kept out of Blitz, SEOmatic, `{% cache %}` (30 seconds at most) and CDN caches, so a page can't stay marked "noindex" or empty after ITI Digital is back.
+- A rejected API key returns 503 for the sitemap instead of an error message served as XML.
 - Module-status webhooks answer 409, not 500, where admin changes are disabled.
 - The sitemap lists only enabled modules, and links on `/event/<id>` pages no longer nest.
 - Uninstalling removes the plugin's section of `llms.txt`.
