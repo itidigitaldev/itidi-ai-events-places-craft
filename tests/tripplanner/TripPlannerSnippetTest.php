@@ -84,4 +84,13 @@ class TripPlannerSnippetTest extends TestCase
     {
         $this->assertTrue(TripPlannerSnippet::pageHasWidget(TripPlannerSnippet::html('demo-hub')));
     }
+
+    public function testBodyOpenInsertionSkipsAGreaterThanSignInsideAnAttribute(): void
+    {
+        $page = '<html><body x-data="{ open: a > b }" class=\'x\'><p>hi</p></body></html>';
+
+        $out = TripPlannerSnippet::inject($page, '[W]', TripPlannerSnippet::POSITION_BODY_OPEN);
+
+        $this->assertSame('<html><body x-data="{ open: a > b }" class=\'x\'>[W]<p>hi</p></body></html>', $out);
+    }
 }

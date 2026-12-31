@@ -83,4 +83,12 @@ class LegacyRedirectResolverTest extends TestCase
 
         $this->assertSame('/events/e/' . rawurlencode('a/b?c#d'), $url);
     }
+
+    public function testTheListingPageItselfIsRecognisedByPath(): void
+    {
+        $this->assertTrue(LegacyRedirectResolver::isListingPath('https://s.example/events/', 'events'));
+        $this->assertTrue(LegacyRedirectResolver::isListingPath('/events', 'events'));
+        $this->assertFalse(LegacyRedirectResolver::isListingPath('/events', 'events/e/1'));
+        $this->assertFalse(LegacyRedirectResolver::isListingPath('', ''));
+    }
 }

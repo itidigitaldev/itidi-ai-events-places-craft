@@ -40,7 +40,7 @@ class SettingsController extends Controller
         }
 
         try {
-            $modules = Plugin::getInstance()->moduleStatusApi->fetchModuleStatus($settings->hubname, $settings->apiKey);
+            $modules = Plugin::getInstance()->moduleStatusApi->fetchModuleStatus($settings->hubname, $settings->resolvedApiKey());
         } catch (ModuleStatusException $e) {
             $settings->addError('hubname', $e->getMessage());
             return $this->asModelFailure($settings, $e->getMessage(), 'settings');

@@ -12,7 +12,7 @@ use iti\craftitiplugin\errors\ContentApiException;
  */
 class ItinerariesApi extends AbstractContentApi
 {
-    public function fetchItineraryListing(string $hubname, string $apiKey, string $widgetCode): array
+    public function fetchItineraryListing(string $hubname, #[\SensitiveParameter] string $apiKey, string $widgetCode): array
     {
         return $this->requireHtml($this->request($hubname, $apiKey, 'itineraries/ssr-listing', [
             'format' => 'fragment',
@@ -22,7 +22,7 @@ class ItinerariesApi extends AbstractContentApi
         ]));
     }
 
-    public function fetchItineraryDetail(string $hubname, string $apiKey, string $id): array
+    public function fetchItineraryDetail(string $hubname, #[\SensitiveParameter] string $apiKey, string $id): array
     {
         return $this->requireHtml($this->request($hubname, $apiKey, 'itineraries/ssr-detail', [
             'id' => $id,

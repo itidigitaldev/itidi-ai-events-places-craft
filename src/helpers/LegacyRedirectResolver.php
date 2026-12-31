@@ -29,4 +29,14 @@ final class LegacyRedirectResolver
 
         return rtrim($listingUrl, '/') . '/' . $suffix . '/' . rawurlencode($value);
     }
+
+    /** Whether a request path is the listing page itself, where an old link would not 404. */
+    public static function isListingPath(string $listingUrl, string $requestPath): bool
+    {
+        if ($listingUrl === '') {
+            return false;
+        }
+
+        return trim((string) parse_url($listingUrl, PHP_URL_PATH), '/') === trim($requestPath, '/');
+    }
 }

@@ -11,6 +11,7 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use iti\craftitiplugin\errors\ContentApiException;
 use iti\craftitiplugin\errors\ContentNotFoundException;
+use iti\craftitiplugin\errors\ContentUnavailableException;
 use iti\craftitiplugin\services\AbstractContentApi;
 use PHPUnit\Framework\TestCase;
 use yii\caching\ArrayCache;
@@ -187,27 +188,24 @@ class AbstractContentApiTest extends TestCase
         $this->assertSame('<p>detail</p>', $result['html']);
     }
 
-    public function testFetchDetailConvergesNetworkFailureToContentNotFoundException(): void
+    public function testFetchDetailConvergesNetworkFailureToContentUnavailableException(): void
     {
         $api = $this->apiWithMockedResponses([
             new ConnectException('Connection refused', new Request('GET', 'test')),
         ]);
 
-        try {
-            $api->fetchDetail('demo-hub', 'real-key', '42');
-            $this->fail('Expected ContentNotFoundException');
-        } catch (ContentNotFoundException $e) {
-            $this->assertSame(499, $e->statusCode);
-        }
+        $this->expectException(ContentUnavailableException::class);
+
+        $api->fetchDetail('demo-hub', 'real-key', '42');
     }
 
-    public function testFetchDetailConvergesNonSuccessStatusToContentNotFoundException(): void
+    public function testFetchDetailConvergesNonSuccessStatusToContentUnavailableException(): void
     {
         $api = $this->apiWithMockedResponses([
             new Response(500, [], 'server error'),
         ]);
 
-        $this->expectException(ContentNotFoundException::class);
+        $this->expectException(ContentUnavailableException::class);
 
         $api->fetchDetail('demo-hub', 'real-key', '42');
     }
@@ -291,35 +289,35 @@ class AbstractContentApiTest extends TestCase
         $this->assertArrayNotHasKey('notAvailable', $result);
     }
 
-    public function testFetchDetailConvergesNonSuccessStatusWithoutHtmlToContentNotFoundException(): void
+    public function testFetchDetailConvergesNonSuccessStatusWithoutHtmlToContentUnavailableException(): void
     {
         $api = $this->apiWithMockedResponses([
             new Response(500, [], json_encode(['message' => 'server error'])),
         ]);
 
-        $this->expectException(ContentNotFoundException::class);
+        $this->expectException(ContentUnavailableException::class);
 
         $api->fetchDetail('demo-hub', 'real-key', '42');
     }
 
-    public function testFetchDetailConvergesMalformedJsonOnSuccessStatusToContentNotFoundException(): void
+    public function testFetchDetailConvergesMalformedJsonOnSuccessStatusToContentUnavailableException(): void
     {
         $api = $this->apiWithMockedResponses([
             new Response(200, [], 'not json'),
         ]);
 
-        $this->expectException(ContentNotFoundException::class);
+        $this->expectException(ContentUnavailableException::class);
 
         $api->fetchDetail('demo-hub', 'real-key', '42');
     }
 
-    public function testFetchDetailConvergesMalformedJsonOnNonSuccessStatusToContentNotFoundException(): void
+    public function testFetchDetailConvergesMalformedJsonOnNonSuccessStatusToContentUnavailableException(): void
     {
         $api = $this->apiWithMockedResponses([
             new Response(500, [], 'not json'),
         ]);
 
-        $this->expectException(ContentNotFoundException::class);
+        $this->expectException(ContentUnavailableException::class);
 
         $api->fetchDetail('demo-hub', 'real-key', '42');
     }

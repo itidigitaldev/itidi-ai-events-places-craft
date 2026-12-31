@@ -15,9 +15,9 @@ class SitemapApi extends Component
 
     public ?ClientInterface $httpClient = null;
 
-    public function fetchSitemapXml(string $hubname, string $apiKey): string
+    public function fetchSitemapXml(string $hubname, #[\SensitiveParameter] string $apiKey): string
     {
-        $client = $this->httpClient ?? Craft::createGuzzleClient(['timeout' => self::TIMEOUT]);
+        $client = $this->httpClient ?? Craft::createGuzzleClient(['timeout' => self::TIMEOUT, 'connect_timeout' => 3]);
 
         $response = ApiHttpRequest::get($client, self::API_BASE, [
             'clientName' => $hubname,
@@ -34,9 +34,9 @@ class SitemapApi extends Component
         return $xml;
     }
 
-    public function fetchSitemapJson(string $hubname, string $apiKey): array
+    public function fetchSitemapJson(string $hubname, #[\SensitiveParameter] string $apiKey): array
     {
-        $client = $this->httpClient ?? Craft::createGuzzleClient(['timeout' => self::JSON_FETCH_TIMEOUT]);
+        $client = $this->httpClient ?? Craft::createGuzzleClient(['timeout' => self::JSON_FETCH_TIMEOUT, 'connect_timeout' => 3]);
 
         $response = ApiHttpRequest::get($client, self::API_BASE, [
             'clientName' => $hubname,
@@ -56,7 +56,7 @@ class SitemapApi extends Component
         return $urlset;
     }
 
-    public function findCanonicalLoc(string $hubname, string $apiKey, string $sitemapType, string $rawId): ?string
+    public function findCanonicalLoc(string $hubname, #[\SensitiveParameter] string $apiKey, string $sitemapType, string $rawId): ?string
     {
         $urlset = $this->fetchSitemapJson($hubname, $apiKey);
 

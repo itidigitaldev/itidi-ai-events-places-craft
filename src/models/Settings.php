@@ -3,6 +3,7 @@
 namespace iti\craftitiplugin\models;
 
 use craft\base\Model;
+use craft\helpers\App;
 use craft\helpers\ElementHelper;
 use iti\craftitiplugin\tripplanner\TripPlannerRules;
 
@@ -47,7 +48,9 @@ class Settings extends Model
     {
         return [
             [['hubname', 'apiKey', 'eventsListingUrl', 'placesListingUrl', 'legacyEventIdParam', 'legacyPlaceIdParam'], 'trim'],
-            [['eventsListingUrl', 'placesListingUrl'], 'required', 'when' => fn(Settings $model) => $model->enableLegacyRedirects],
+            // One listing URL is enough: an events-only hub has no places page to name.
+            [['eventsListingUrl'], 'required', 'when' => fn(Settings $model) => $model->enableLegacyRedirects && trim($model->placesListingUrl) === ''],
+            [['placesListingUrl'], 'required', 'when' => fn(Settings $model) => $model->enableLegacyRedirects && trim($model->eventsListingUrl) === ''],
             [['canonicalUrlSource'], 'in', 'range' => ['ssr', 'sitemap']],
             [['sitemapTrailingSlash'], 'in', 'range' => ['auto', 'always', 'never']],
             [['singleEventRoute', 'singlePlaceRoute'], 'filter', 'filter' => fn(string $value): string => self::slugify($value)],
@@ -67,6 +70,22 @@ class Settings extends Model
             [['tripPlannerLoadingMode'], 'in', 'range' => ['exclude', 'include']],
             [['tripPlannerPaths'], 'filter', 'filter' => fn($value): array => TripPlannerRules::normalizePathList($value), 'skipOnArray' => false],
         ];
+    }
+
+    /** The key as sent to the hub: the stored value, or the environment variable it names. */
+    public function resolvedApiKey(): string
+    {
+        return self::resolveEnv($this->apiKey);
+    }
+
+    public function resolvedWebhookSecret(): string
+    {
+        return self::resolveEnv($this->webhookSecret);
+    }
+
+    private static function resolveEnv(string $value): string
+    {
+        return preg_match('/^\$([A-Za-z_]\w*)$/', $value, $match) ? (string) App::env($match[1]) : $value;
     }
 
     /**

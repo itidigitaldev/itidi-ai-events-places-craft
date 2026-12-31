@@ -14,7 +14,7 @@
     {% endif %}
 
     {% if result.seo.structuredData is not empty %}
-        {% do craft.app.view.registerScript(result.seo.structuredData|json_encode|raw, 1, {type: 'application/ld+json'}) %}
+        {% do craft.app.view.registerScript(result.seo.structuredData|json_encode(15)|raw, 1, {type: 'application/ld+json'}) %}
     {% endif %}
 {% endif %}
 

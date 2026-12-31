@@ -67,7 +67,7 @@ class EventsApiTest extends TestCase
 
     public function testNotFoundStatusCodeIs410(): void
     {
-        $stack = HandlerStack::create(new MockHandler([new Response(500, [], 'error')]));
+        $stack = HandlerStack::create(new MockHandler([new Response(404, [], '{"error":"Event not found"}')]));
         $api = new EventsApi(['httpClient' => new Client(['handler' => $stack])]);
 
         try {

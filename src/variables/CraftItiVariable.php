@@ -7,6 +7,7 @@ use craft\helpers\StringHelper;
 use craft\helpers\UrlHelper;
 use iti\craftitiplugin\errors\ContentApiException;
 use iti\craftitiplugin\errors\ContentNotFoundException;
+use iti\craftitiplugin\errors\ContentUnavailableException;
 use iti\craftitiplugin\helpers\ListingRequest;
 use iti\craftitiplugin\helpers\SsrHtmlSanitizer;
 use iti\craftitiplugin\helpers\SubmissionFormRouteResolver;
@@ -66,12 +67,12 @@ class CraftItiVariable
         return ['html' => $this->markup($result['html']), 'seo' => $result['seo'], 'contentType' => 'places'];
     }
 
-    public function searchEvents(string $term, ?string $detailBaseUrl = null): array
+    public function searchEvents(?string $term, ?string $detailBaseUrl = null): array
     {
         return $this->search('events', $term, $detailBaseUrl);
     }
 
-    public function searchPlaces(string $term, ?string $detailBaseUrl = null): array
+    public function searchPlaces(?string $term, ?string $detailBaseUrl = null): array
     {
         return $this->search('places', $term, $detailBaseUrl);
     }
@@ -106,18 +107,31 @@ class CraftItiVariable
             // The detail page lives at <listing>/e/<id> (or /p/<id>); derive the listing
             // and detail bases from the current URL by dropping that trailing segment pair.
             $detailSuffix = $type === 'events' ? 'e' : 'p';
-            $currentUrl = UrlHelper::stripQueryString(Craft::$app->getRequest()->getAbsoluteUrl());
-            $listingBaseUrl = preg_replace('#/' . $detailSuffix . '/[^/]+/?$#', '', $currentUrl);
+            $singleRoute = $type === 'events'
+                ? ($settings->singleEventRoute ?: 'event')
+                : ($settings->singlePlaceRoute ?: 'place');
             // The hub expects the detail base to end in "/e/" or "/p/", trailing slash included.
-            $detailBaseUrl = $listingBaseUrl . '/' . $detailSuffix . '/';
+            [$listingBaseUrl, $detailBaseUrl] = ListingRequest::detailPageBases($this->siteRequestUrl(), $detailSuffix, $singleRoute);
 
-            $response = $api->fetchDetail($settings->hubname, $settings->apiKey, $id, $listingBaseUrl, $detailBaseUrl);
+            $response = $api->fetchDetail($settings->hubname, $settings->resolvedApiKey(), $id, $listingBaseUrl, $detailBaseUrl);
         } catch (ContentNotFoundException $e) {
             Craft::$app->getResponse()->setStatusCode($e->statusCode);
 
             $html = Craft::$app->getView()->renderTemplate('iti-events-places/_partials/detail-not-found', [
                 'title' => $e->getMessage(),
                 'message' => $e->bodyMessage,
+            ]);
+
+            return ['html' => $html, 'seo' => null];
+        } catch (ContentUnavailableException $e) {
+            // 503, not 404/410: search engines come back for this instead of dropping it.
+            Craft::warning('Detail page unavailable: ' . $e->getMessage(), __METHOD__);
+            Craft::$app->getResponse()->setStatusCode(503);
+            Craft::$app->getResponse()->getHeaders()->set('Retry-After', '120');
+
+            $html = Craft::$app->getView()->renderTemplate('iti-events-places/_partials/detail-not-found', [
+                'title' => 'Temporarily unavailable',
+                'message' => 'This page could not be loaded right now. Please try again in a few minutes.',
             ]);
 
             return ['html' => $html, 'seo' => null];
@@ -138,10 +152,7 @@ class CraftItiVariable
         $prefix = 'craft-iti-' . $type;
         $uuid = StringHelper::UUID();
 
-        $currentUrl = SeoDataFactory::toSiteUrl(
-            Craft::$app->getRequest()->getAbsoluteUrl(),
-            Craft::$app->getSites()->getCurrentSite()->getBaseUrl(),
-        );
+        $currentUrl = $this->siteRequestUrl();
         $seo = $response['seo'] ?? [];
         $rawId = AbstractContentApi::extractRawId($id);
 
@@ -152,7 +163,7 @@ class CraftItiVariable
                 $settings->canonicalUrlSource,
                 Plugin::getInstance()->sitemapApi,
                 $settings->hubname,
-                $settings->apiKey,
+                $settings->resolvedApiKey(),
                 $api->sitemapType(),
                 $rawId,
                 $seo['canonicalUrl'] ?? null,
@@ -210,7 +221,7 @@ class CraftItiVariable
 
         if ($listingBaseUrl === null || $detailBaseUrl === null) {
             [$defaultListingBaseUrl, $defaultDetailBaseUrl] = ListingRequest::baseUrls(
-                Craft::$app->getRequest()->getAbsoluteUrl(),
+                $this->siteRequestUrl(),
                 $type === 'events' ? 'e' : 'p',
             );
             $listingBaseUrl ??= $defaultListingBaseUrl;
@@ -224,7 +235,7 @@ class CraftItiVariable
         $api = $type === 'events' ? Plugin::getInstance()->eventsApi : Plugin::getInstance()->placesApi;
 
         try {
-            $response = $api->fetchListing($settings->hubname, $settings->apiKey, $filters, $listingBaseUrl, $detailBaseUrl, $page);
+            $response = $api->fetchListing($settings->hubname, $settings->resolvedApiKey(), $filters, $listingBaseUrl, $detailBaseUrl, $page);
         } catch (ContentApiException) {
             return Craft::$app->getView()->renderTemplate('iti-events-places/_partials/widget-fallback', [
                 'hubname' => $settings->hubname,
@@ -245,7 +256,7 @@ class CraftItiVariable
         ]);
     }
 
-    private function search(string $type, string $term, ?string $detailBaseUrl): array
+    private function search(string $type, ?string $term, ?string $detailBaseUrl): array
     {
         $settings = Plugin::getInstance()->getSettings();
 
@@ -257,7 +268,7 @@ class CraftItiVariable
             return [];
         }
 
-        $term = trim($term);
+        $term = trim((string) $term);
 
         if ($term === '') {
             return [];
@@ -274,7 +285,7 @@ class CraftItiVariable
         $api = $type === 'events' ? Plugin::getInstance()->eventsApi : Plugin::getInstance()->placesApi;
 
         try {
-            $items = $api->search($settings->hubname, $settings->apiKey, $term);
+            $items = $api->search($settings->hubname, $settings->resolvedApiKey(), $term);
         } catch (ContentApiException) {
             return [];
         }
@@ -307,16 +318,33 @@ class CraftItiVariable
         ]);
     }
 
+    /**
+     * This request's URL on the site's configured address. The raw host comes from request
+     * headers, and these URLs end up inside cached pages.
+     */
+    private function siteRequestUrl(): string
+    {
+        return SeoDataFactory::toSiteUrl(
+            Craft::$app->getRequest()->getAbsoluteUrl(),
+            Craft::$app->getSites()->getCurrentSite()->getBaseUrl(),
+        );
+    }
+
+    private static function text(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
+    }
+
     private function mapSearchItem(array $item, string $type, string $detailBaseUrl): array
     {
         $id = $item['nameId'] ?? '';
 
         return [
             'type' => $type === 'events' ? 'event' : 'place',
-            'title' => $item['title'] ?? ($item['name'] ?? ''),
+            'title' => self::text($item['title'] ?? ($item['name'] ?? '')),
             'url' => $id !== '' ? $detailBaseUrl . $id : '',
             'image' => $item['cover']['source'] ?? null,
-            'description' => $item['descriptionText'] ?? ($item['description'] ?? ''),
+            'description' => self::text($item['descriptionText'] ?? ($item['description'] ?? '')),
         ];
     }
 

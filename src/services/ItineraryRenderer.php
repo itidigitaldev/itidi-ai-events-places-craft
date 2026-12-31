@@ -49,7 +49,7 @@ final class ItineraryRenderer
         $widgetCode = self::resolveWidgetCode($options['widgetCode'] ?? null, $settings->itineraryDefaultWidgetCode);
 
         try {
-            $response = Plugin::getInstance()->itinerariesApi->fetchItineraryListing($settings->hubname, $settings->apiKey, $widgetCode);
+            $response = Plugin::getInstance()->itinerariesApi->fetchItineraryListing($settings->hubname, $settings->resolvedApiKey(), $widgetCode);
         } catch (ContentApiException $e) {
             Craft::warning('Itinerary listing failed: ' . $e->getMessage(), __METHOD__);
             return '';
@@ -73,7 +73,7 @@ final class ItineraryRenderer
         }
 
         try {
-            $response = Plugin::getInstance()->itinerariesApi->fetchItineraryDetail($settings->hubname, $settings->apiKey, $id);
+            $response = Plugin::getInstance()->itinerariesApi->fetchItineraryDetail($settings->hubname, $settings->resolvedApiKey(), $id);
         } catch (ContentApiException $e) {
             Craft::warning('Itinerary detail failed: ' . $e->getMessage(), __METHOD__);
             return '';

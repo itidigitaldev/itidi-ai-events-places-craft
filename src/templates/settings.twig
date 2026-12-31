@@ -28,7 +28,7 @@
 
             {{ forms.textField({
                 label: 'API Key',
-                instructions: 'Your ITI Digital API key.',
+                instructions: 'Your ITI Digital API key, or an environment variable holding it, such as $ITI_API_KEY.',
                 id: 'apiKey',
                 name: 'apiKey',
                 value: settings.apiKey,
@@ -280,7 +280,7 @@
 
             {{ forms.textField({
                 label: 'Events Listing URL',
-                instructions: 'The page where the events listing is rendered, e.g. /events.',
+                instructions: 'The page where the events listing is rendered, e.g. /events. Also used to refresh that page when ITI Digital sends an update.',
                 id: 'eventsListingUrl',
                 name: 'eventsListingUrl',
                 value: settings.eventsListingUrl,
@@ -297,7 +297,7 @@
 
             {{ forms.textField({
                 label: 'Places Listing URL',
-                instructions: 'The page where the places listing is rendered, e.g. /places.',
+                instructions: 'The page where the places listing is rendered, e.g. /places. Also used to refresh that page when ITI Digital sends an update.',
                 id: 'placesListingUrl',
                 name: 'placesListingUrl',
                 value: settings.placesListingUrl,

@@ -137,4 +137,19 @@ class CachePurgerTest extends TestCase
     {
         $this->assertSame([], CachePurger::resolveItineraryUrls([], '', 'https://example.com'));
     }
+
+    public function testARelativeListingUrlIsPurgedAsAnAbsoluteOne(): void
+    {
+        $urls = CachePurger::resolveListingUrls('https://site.example', '/events');
+
+        $this->assertContains('https://site.example/events', $urls);
+    }
+
+    public function testTheSingleItemRouteIsPurgedToo(): void
+    {
+        $urls = CachePurger::resolveDetailUrls('event', 'show-1', 'https://site.example', 'events', 'event');
+
+        $this->assertContains('https://site.example/events/e/show-1', $urls);
+        $this->assertContains('https://site.example/event/show-1', $urls);
+    }
 }

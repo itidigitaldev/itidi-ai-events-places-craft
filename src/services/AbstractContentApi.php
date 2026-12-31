@@ -6,6 +6,7 @@ use Craft;
 use GuzzleHttp\ClientInterface;
 use iti\craftitiplugin\errors\ContentApiException;
 use iti\craftitiplugin\errors\ContentNotFoundException;
+use iti\craftitiplugin\errors\ContentUnavailableException;
 use iti\craftitiplugin\helpers\TrailingSlashDetector;
 use Psr\Http\Message\ResponseInterface;
 use yii\base\Component;
@@ -14,7 +15,8 @@ use yii\caching\CacheInterface;
 abstract class AbstractContentApi extends Component
 {
     private const API_BASE = 'https://api.imgoingcalendar.com/api/v2.0/';
-    private const TIMEOUT = 30;
+    private const TIMEOUT = 10;
+    private const CONNECT_TIMEOUT = 3;
     private const SEARCH_LIMIT_DEFAULT = 50;
     private const SEARCH_CACHE_TTL = 900;
 
@@ -46,12 +48,12 @@ abstract class AbstractContentApi extends Component
 
     abstract protected function mapListingFilters(array $filters, int $resolvedLimit, string $listingBaseUrl, string $detailBaseUrl, int $page): array;
 
-    public function fetchListing(string $hubname, string $resolvedApiKey, array $filters, string $listingBaseUrl, string $detailBaseUrl, int $page = 1): array
+    public function fetchListing(string $hubname, #[\SensitiveParameter] string $resolvedApiKey, array $filters, string $listingBaseUrl, string $detailBaseUrl, int $page = 1): array
     {
         $limit = $this->resolveLimit($filters['limit'] ?? null);
         $queryArgs = $this->mapListingFilters($filters, $limit, $listingBaseUrl, $detailBaseUrl, $page);
 
-        $data = $this->request($hubname, $resolvedApiKey, $this->typeSegment() . '/ssr-listing', $queryArgs);
+        $data = self::normalizePayload($this->request($hubname, $resolvedApiKey, $this->typeSegment() . '/ssr-listing', $queryArgs));
 
         if (empty($data['html'])) {
             throw new ContentApiException('No listing content returned.');
@@ -65,7 +67,7 @@ abstract class AbstractContentApi extends Component
      * the hub answers with a non-2xx status: an expired/gone event still comes back with
      * fallback html worth rendering, just flagged as unavailable rather than thrown away.
      */
-    public function fetchDetail(string $hubname, string $resolvedApiKey, string $id, ?string $listingBaseUrl = null, ?string $detailBaseUrl = null): array
+    public function fetchDetail(string $hubname, #[\SensitiveParameter] string $resolvedApiKey, string $id, ?string $listingBaseUrl = null, ?string $detailBaseUrl = null): array
     {
         $queryArgs = ['id' => self::extractRawId($id), 'format' => 'fragment', 'assetMode' => 'external'];
 
@@ -81,39 +83,98 @@ abstract class AbstractContentApi extends Component
 
         try {
             $response = $this->sendRequest($hubname, $resolvedApiKey, $this->typeSegment() . '/ssr-detail', $queryArgs, throwOnError: false);
+        } catch (ContentApiException $e) {
+            throw new ContentUnavailableException($e->getMessage());
+        }
+
+        $statusCode = $response->getStatusCode();
+
+        try {
             $data = self::decodeJsonBody($response);
         } catch (ContentApiException) {
-            throw new ContentNotFoundException($this->notFoundStatusCode());
+            $data = [];
         }
 
-        if (empty($data['html'])) {
-            throw new ContentNotFoundException($this->notFoundStatusCode());
-        }
+        $gone = self::saysGone($statusCode, $data);
+        $data = self::normalizePayload($data);
 
-        if ($this->isDetailNotAvailable($data, $response->getStatusCode())) {
+        if ($gone) {
+            if (empty($data['html'])) {
+                throw new ContentNotFoundException($this->notFoundStatusCode());
+            }
+
             $data['notAvailable'] = true;
             $data['notAvailableStatusCode'] = $this->notFoundStatusCode();
+
+            return $data;
+        }
+
+        if ($statusCode < 200 || $statusCode >= 300 || empty($data['html'])) {
+            throw new ContentUnavailableException("ITI Digital returned no usable content (HTTP $statusCode).");
         }
 
         return $data;
     }
 
-    private function isDetailNotAvailable(array $data, int $statusCode): bool
+    /**
+     * Only the hub's own "this item is gone" answer counts. A bare 404 doesn't: an unknown
+     * hub name answers with a 404 web page, and search engines drop pages reported as gone.
+     */
+    private static function saysGone(int $statusCode, array $data): bool
     {
-        if ($statusCode < 200 || $statusCode >= 300) {
+        if (in_array($statusCode, [401, 403, 408, 429], true) || $statusCode >= 500) {
+            return false;
+        }
+
+        if ($statusCode === 410) {
             return true;
         }
 
-        $status = strtolower((string) ($data['status'] ?? ''));
+        $status = $data['status'] ?? null;
 
-        if (in_array($status, self::NOT_AVAILABLE_STATUSES, true)) {
+        if (is_string($status) && in_array(strtolower($status), self::NOT_AVAILABLE_STATUSES, true)) {
             return true;
         }
 
-        return ($data['error'] ?? null) === 'Event not found';
+        $error = $data['error'] ?? null;
+
+        return is_string($error) && preg_match('/^(event|place|business listing|listing) not found\.?$/i', trim($error)) === 1;
     }
 
-    public function search(string $hubname, string $resolvedApiKey, string $term, int $limit = self::SEARCH_LIMIT_DEFAULT): array
+    /**
+     * Drops any field that isn't the type the templates expect, so an unexpected reply
+     * costs that field rather than a 500 on the customer's page.
+     */
+    private static function normalizePayload(array $data): array
+    {
+        if (!is_string($data['html'] ?? null)) {
+            unset($data['html']);
+        }
+
+        $assets = is_array($data['assets'] ?? null) ? $data['assets'] : [];
+        $stringList = fn (mixed $list): array => is_array($list) ? array_values(array_filter($list, 'is_string')) : [];
+        $data['assets'] = ['css' => $stringList($assets['css'] ?? null), 'js' => $stringList($assets['js'] ?? null)];
+
+        $data['bootstrap'] = is_array($data['bootstrap'] ?? null) ? $data['bootstrap'] : [];
+
+        $seo = is_array($data['seo'] ?? null) ? $data['seo'] : [];
+
+        foreach (['metaTitle', 'metaDescription', 'canonicalUrl'] as $key) {
+            if (isset($seo[$key]) && !is_string($seo[$key])) {
+                unset($seo[$key]);
+            }
+        }
+
+        if (isset($seo['structuredData']) && !is_array($seo['structuredData'])) {
+            unset($seo['structuredData']);
+        }
+
+        $data['seo'] = $seo;
+
+        return $data;
+    }
+
+    public function search(string $hubname, #[\SensitiveParameter] string $resolvedApiKey, string $term, int $limit = self::SEARCH_LIMIT_DEFAULT): array
     {
         $cache = $this->cache ?? Craft::$app->getCache();
         $trailingSlash = $this->shouldAddTrailingSlash();
@@ -149,17 +210,17 @@ abstract class AbstractContentApi extends Component
         return trim((string) end($segments), '/');
     }
 
-    protected function request(string $hubname, string $resolvedApiKey, string $route, array $queryArgs): array
+    protected function request(string $hubname, #[\SensitiveParameter] string $resolvedApiKey, string $route, array $queryArgs): array
     {
         $response = $this->sendRequest($hubname, $resolvedApiKey, $route, $queryArgs, throwOnError: true);
 
         return self::decodeJsonBody($response);
     }
 
-    private function sendRequest(string $hubname, string $resolvedApiKey, string $route, array $queryArgs, bool $throwOnError): ResponseInterface
+    private function sendRequest(string $hubname, #[\SensitiveParameter] string $resolvedApiKey, string $route, #[\SensitiveParameter] array $queryArgs, bool $throwOnError): ResponseInterface
     {
         $url = self::API_BASE . rawurlencode($hubname) . '/' . $route;
-        $client = $this->httpClient ?? Craft::createGuzzleClient(['timeout' => self::TIMEOUT]);
+        $client = $this->httpClient ?? Craft::createGuzzleClient(['timeout' => self::TIMEOUT, 'connect_timeout' => self::CONNECT_TIMEOUT]);
 
         if ($this->shouldAddTrailingSlash()) {
             $queryArgs['trailingSlash'] = 'true';

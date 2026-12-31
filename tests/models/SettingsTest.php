@@ -91,6 +91,29 @@ class SettingsTest extends TestCase
         $this->assertTrue($settings->hasErrors('placesListingUrl'));
     }
 
+    public function testOneListingUrlIsEnoughForLegacyRedirects(): void
+    {
+        $settings = new Settings();
+        $settings->enableLegacyRedirects = true;
+        $settings->eventsListingUrl = '/events';
+
+        $settings->validate(['eventsListingUrl', 'placesListingUrl']);
+
+        $this->assertFalse($settings->hasErrors());
+    }
+
+    public function testApiKeyAndWebhookSecretMayNameAnEnvironmentVariable(): void
+    {
+        putenv('ITI_TEST_KEY=from-env');
+        $settings = new Settings();
+        $settings->apiKey = '$ITI_TEST_KEY';
+        $settings->webhookSecret = 'literal';
+
+        $this->assertSame('from-env', $settings->resolvedApiKey());
+        $this->assertSame('literal', $settings->resolvedWebhookSecret());
+        putenv('ITI_TEST_KEY');
+    }
+
     public function testListingUrlsNotRequiredWhenLegacyRedirectsDisabled(): void
     {
         $settings = new Settings();

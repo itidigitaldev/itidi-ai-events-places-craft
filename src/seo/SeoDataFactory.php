@@ -11,7 +11,7 @@ final class SeoDataFactory
             description: (string) ($seo['metaDescription'] ?? ''),
             canonicalUrl: ($canonicalSourceUrl !== null && $canonicalSourceUrl !== '')
                 ? self::replaceHost($canonicalSourceUrl, self::buildTargetOrigin($currentUrl))
-                : $currentUrl,
+                : (preg_replace('/[?#].*$/', '', $currentUrl) ?? $currentUrl),
             structuredData: self::rewriteHost($seo['structuredData'] ?? [], $currentUrl),
         );
     }
@@ -32,6 +32,24 @@ final class SeoDataFactory
         $port = parse_url((string) $siteBaseUrl, PHP_URL_PORT);
 
         return self::replaceHost($requestUrl, $scheme . '://' . $host . ($port !== null ? ':' . $port : ''));
+    }
+
+    /** The hub's sitemap lists both types; a disabled one has no pages here to list. */
+    public static function withoutDisabledTypes(string $xml, bool $events, bool $places): string
+    {
+        $disabled = array_merge($events ? [] : ['e'], $places ? [] : ['p']);
+
+        if ($disabled === []) {
+            return $xml;
+        }
+
+        $pattern = '#<loc>[^<]*/(?:' . implode('|', $disabled) . ')/[^<]*</loc>#';
+
+        return preg_replace_callback(
+            '#<url>.*?</url>\s*#s',
+            fn (array $matches) => preg_match($pattern, $matches[0]) ? '' : $matches[0],
+            $xml,
+        ) ?? $xml;
     }
 
     public static function rewriteLocTags(string $xml, string $currentUrl): string

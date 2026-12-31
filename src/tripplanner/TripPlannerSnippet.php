@@ -36,7 +36,7 @@ final class TripPlannerSnippet
     public static function inject(string $page, string $snippet, string $position): string
     {
         if ($position === self::POSITION_BODY_OPEN) {
-            if (!preg_match('/<body(?:\s[^>]*)?>/i', $page, $match, PREG_OFFSET_CAPTURE)) {
+            if (!preg_match('/<body(?:\s(?:"[^"]*"|\'[^\']*\'|[^\'">])*+)?>/i', $page, $match, PREG_OFFSET_CAPTURE)) {
                 return $page;
             }
 

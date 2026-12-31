@@ -14,10 +14,10 @@ class ModuleStatusApi extends Component
 
     public ?ClientInterface $httpClient = null;
 
-    public function fetchModuleStatus(string $hubname, string $resolvedApiKey): array
+    public function fetchModuleStatus(string $hubname, #[\SensitiveParameter] string $resolvedApiKey): array
     {
         $url = self::API_BASE . rawurlencode($hubname) . '/module-status';
-        $client = $this->httpClient ?? Craft::createGuzzleClient(['timeout' => 15]);
+        $client = $this->httpClient ?? Craft::createGuzzleClient(['timeout' => 15, 'connect_timeout' => 3]);
 
         try {
             $response = $client->get($url, [

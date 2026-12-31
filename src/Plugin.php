@@ -2,6 +2,8 @@
 
 namespace iti\craftitiplugin;
 
+use yii\base\Application;
+use iti\craftitiplugin\llms\LlmsTxtWriter;
 use Craft;
 use craft\base\Element;
 use craft\base\Model;
@@ -93,28 +95,41 @@ class Plugin extends BasePlugin
             UrlManager::class,
             UrlManager::EVENT_REGISTER_SITE_URL_RULES,
             function(RegisterUrlRulesEvent $event) {
-                // The wildcard-prefix pair matches a listing nested anywhere
-                // ("events/e/123"). The bare pair matches a listing at the site
-                // root ("e/123") - the wildcard pair can't, since it requires a
-                // literal "/" before "e/"/"p/", which a root-level path has no
-                // room for. Both pairs are needed; don't collapse back to two.
-                $event->rules['<prefix:.*>/e/<id:[^\/]+>'] = 'iti-events-places/detail/event';
-                $event->rules['<prefix:.*>/p/<id:[^\/]+>'] = 'iti-events-places/detail/place';
-                $event->rules['e/<id:[^\/]+>'] = 'iti-events-places/detail/event';
-                $event->rules['p/<id:[^\/]+>'] = 'iti-events-places/detail/place';
-                $event->rules['sitemap-events-places.xml'] = 'iti-events-places/sitemap/index';
-                $event->rules['llms.txt'] = 'iti-events-places/llms/index';
-
                 $settings = $this->getSettings();
-                // Settings can reach here unvalidated via a config/iti-events-places.php override, which
-                // bypasses Settings::validate()'s empty-value fallback - guard here too, since an empty
-                // segment would compile into a rule matching every single-segment path on the site.
-                $eventRoute = $settings->singleEventRoute ?: 'event';
-                $placeRoute = $settings->singlePlaceRoute ?: 'place';
-                // ??=, not =: a configured route that collides with one of the fixed routes above must
-                // leave the existing rule intact rather than overwrite it.
-                $event->rules[$eventRoute . '/<id:[^\/]+>'] ??= 'iti-events-places/detail/event';
-                $event->rules[$placeRoute . '/<id:[^\/]+>'] ??= 'iti-events-places/detail/place';
+
+                // Registered only for features that are on, and only for the hub's own ids
+                // (24 hex characters, optionally behind a readable slug): a site's own
+                // "/shop/p/shoe" or "/event/summer-gala" must keep working.
+                $id = '<id:(?:[^\/]*-)?[0-9a-fA-F]{24}>';
+                $rules = [];
+
+                foreach ([
+                    ['event', 'e', $settings->enableEvents, $settings->singleEventRoute ?: 'event'],
+                    ['place', 'p', $settings->enablePlaces, $settings->singlePlaceRoute ?: 'place'],
+                ] as [$type, $marker, $enabled, $singleRoute]) {
+                    if (!$enabled) {
+                        continue;
+                    }
+
+                    // Both the nested ("events/e/<id>") and the root ("e/<id>") forms are
+                    // needed: the wildcard one requires a literal "/" before the marker.
+                    $rules["<prefix:.*>/$marker/$id"] = "iti-events-places/detail/$type";
+                    $rules["$marker/$id"] = "iti-events-places/detail/$type";
+                    $rules["$singleRoute/$id"] = "iti-events-places/detail/$type";
+                }
+
+                if ($settings->enableEvents || $settings->enablePlaces) {
+                    $rules['sitemap-events-places.xml'] = 'iti-events-places/sitemap/index';
+                }
+
+                if ($settings->enableLlmsTxt) {
+                    $rules['llms.txt'] = 'iti-events-places/llms/index';
+                }
+
+                // ??=, not =: a rule the site defines itself wins.
+                foreach ($rules as $pattern => $route) {
+                    $event->rules[$pattern] ??= $route;
+                }
             }
         );
 
@@ -137,6 +152,8 @@ class Plugin extends BasePlugin
         }
 
         Event::on(ErrorHandler::class, ErrorHandler::EVENT_BEFORE_HANDLE_EXCEPTION, [$this, 'handleLegacyRedirect']);
+        // An old link to the listing page itself doesn't 404, so it needs catching too.
+        Event::on(Application::class, Application::EVENT_BEFORE_REQUEST, [$this, 'handleLegacyListingLink']);
 
         Event::on(Plugins::class, Plugins::EVENT_AFTER_SAVE_PLUGIN_SETTINGS, function(PluginEvent $event) {
             try {
@@ -202,6 +219,13 @@ class Plugin extends BasePlugin
     {
         parent::uninstall();
 
+        // Nothing would be left to update or remove the section afterwards.
+        try {
+            LlmsTxtWriter::removeFromFile($this->llmsTxt->filePath());
+        } catch (\Throwable $e) {
+            Craft::warning('Could not remove the llms.txt section: ' . $e->getMessage(), __METHOD__);
+        }
+
         // Settings are removed unconditionally by Plugins::uninstallPlugin()
         // regardless of anything this method does - nothing to gate here.
         // The 15-minute search cache (idea 1105) would self-expire on its
@@ -220,34 +244,50 @@ class Plugin extends BasePlugin
             return;
         }
 
+        $this->redirectLegacyLink(null);
+    }
+
+    public function handleLegacyListingLink(): void
+    {
         $request = Craft::$app->getRequest();
-        if (!$request->getIsSiteRequest()) {
+        if ($request->getIsConsoleRequest() || !$request->getIsGet()) {
+            return;
+        }
+
+        $this->redirectLegacyLink((string) parse_url($request->getAbsoluteUrl(), PHP_URL_PATH));
+    }
+
+    /** @param string|null $listingPathOnly redirect only if this is the type's listing page */
+    private function redirectLegacyLink(?string $listingPathOnly): void
+    {
+        $request = Craft::$app->getRequest();
+        if ($request->getIsConsoleRequest() || !$request->getIsSiteRequest()) {
             return;
         }
 
         $settings = $this->getSettings();
-        $query = $request->getQueryParams();
 
-        $url = LegacyRedirectResolver::resolve(
-            $settings->enableLegacyRedirects,
-            $settings->eventsListingUrl,
-            $settings->legacyEventIdParam,
-            $query,
-            suffix: 'e',
-        ) ?? LegacyRedirectResolver::resolve(
-            $settings->enableLegacyRedirects,
-            $settings->placesListingUrl,
-            $settings->legacyPlaceIdParam,
-            $query,
-            suffix: 'p',
-        );
+        foreach ([
+            [$settings->eventsListingUrl, $settings->legacyEventIdParam, 'e'],
+            [$settings->placesListingUrl, $settings->legacyPlaceIdParam, 'p'],
+        ] as [$listingUrl, $param, $suffix]) {
+            if ($listingPathOnly !== null && !LegacyRedirectResolver::isListingPath($listingUrl, $listingPathOnly)) {
+                continue;
+            }
 
-        if ($url === null) {
-            return;
+            $url = LegacyRedirectResolver::resolve(
+                $settings->enableLegacyRedirects,
+                $listingUrl,
+                $param,
+                $request->getQueryParams(),
+                suffix: $suffix,
+            );
+
+            if ($url !== null) {
+                Craft::$app->getResponse()->redirect($url, 301);
+                Craft::$app->end();
+            }
         }
-
-        Craft::$app->getResponse()->redirect($url, 301);
-        Craft::$app->end();
     }
 
     protected function createSettingsModel(): ?Model

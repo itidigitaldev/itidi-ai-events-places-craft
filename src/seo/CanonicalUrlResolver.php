@@ -18,7 +18,7 @@ final class CanonicalUrlResolver
         string $source,
         SitemapApi $sitemapApi,
         string $hubname,
-        string $apiKey,
+        #[\SensitiveParameter] string $apiKey,
         string $sitemapType,
         string $rawId,
         ?string $ssrCanonicalUrl,

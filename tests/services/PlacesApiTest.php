@@ -53,7 +53,7 @@ class PlacesApiTest extends TestCase
 
     public function testNotFoundStatusCodeIs404(): void
     {
-        $stack = HandlerStack::create(new MockHandler([new Response(500, [], 'error')]));
+        $stack = HandlerStack::create(new MockHandler([new Response(404, [], '{"error":"Place not found"}')]));
         $api = new PlacesApi(['httpClient' => new Client(['handler' => $stack])]);
 
         try {

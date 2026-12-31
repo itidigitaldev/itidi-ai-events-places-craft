@@ -8,13 +8,17 @@ use putyourlightson\blitz\Blitz;
 
 final class CachePurger
 {
-    public static function resolveDetailUrls(string $type, string $nameId, string $siteBaseUrl, string $listingUrl): array
+    public static function resolveDetailUrls(string $type, string $nameId, string $siteBaseUrl, string $listingUrl, string $singleRoute = ''): array
     {
         $marker = $type === 'event' ? 'e' : 'p';
         $urls = [rtrim($siteBaseUrl, '/') . '/' . $marker . '/' . $nameId];
 
         if ($listingUrl !== '') {
-            $urls[] = rtrim($listingUrl, '/') . '/' . $marker . '/' . $nameId;
+            $urls[] = self::absolute($listingUrl, $siteBaseUrl) . '/' . $marker . '/' . $nameId;
+        }
+
+        if ($singleRoute !== '') {
+            $urls[] = rtrim($siteBaseUrl, '/') . '/' . $singleRoute . '/' . $nameId;
         }
 
         return array_values(array_unique($urls));
@@ -25,12 +29,26 @@ final class CachePurger
         $urls = [];
 
         if ($listingUrl !== '') {
-            $urls[] = rtrim($listingUrl, '/');
+            $urls[] = self::absolute($listingUrl, $siteBaseUrl);
         }
 
         $urls[] = rtrim($siteBaseUrl, '/') . '/sitemap-events-places.xml';
 
         return array_values(array_unique($urls));
+    }
+
+    /** Page caches key on full URLs, while the setting is usually typed as "/events". */
+    private static function absolute(string $url, string $siteBaseUrl): string
+    {
+        if (preg_match('#^https?://#i', $url)) {
+            return rtrim($url, '/');
+        }
+
+        $base = str_starts_with($url, '/')
+            ? (string) preg_replace('#^(https?://[^/]+).*$#i', '$1', $siteBaseUrl)
+            : rtrim($siteBaseUrl, '/');
+
+        return rtrim($base . '/' . trim($url, '/'), '/');
     }
 
     /**

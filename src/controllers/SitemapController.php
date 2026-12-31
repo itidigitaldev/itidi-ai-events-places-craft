@@ -8,9 +8,9 @@ use iti\craftitiplugin\errors\ContentApiException;
 use iti\craftitiplugin\helpers\SitemapUrlFormatter;
 use iti\craftitiplugin\Plugin;
 use iti\craftitiplugin\seo\SeoDataFactory;
+use yii\web\HttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
-use yii\web\ServerErrorHttpException;
 
 class SitemapController extends Controller
 {
@@ -29,10 +29,14 @@ class SitemapController extends Controller
         }
 
         try {
-            $xml = Plugin::getInstance()->sitemapApi->fetchSitemapXml($settings->hubname, $settings->apiKey);
+            $xml = Plugin::getInstance()->sitemapApi->fetchSitemapXml($settings->hubname, $settings->resolvedApiKey());
         } catch (ContentApiException $e) {
-            throw new ServerErrorHttpException('Could not generate sitemap.', 0, $e);
+            Craft::warning('Sitemap unavailable: ' . $e->getMessage(), __METHOD__);
+            Craft::$app->getResponse()->getHeaders()->set('Retry-After', '120');
+            throw new HttpException(503, 'Could not generate sitemap.');
         }
+
+        $xml = SeoDataFactory::withoutDisabledTypes($xml, $settings->enableEvents, $settings->enablePlaces);
 
         $xml = SeoDataFactory::rewriteLocTags($xml, SeoDataFactory::toSiteUrl(
             Craft::$app->getRequest()->getAbsoluteUrl(),

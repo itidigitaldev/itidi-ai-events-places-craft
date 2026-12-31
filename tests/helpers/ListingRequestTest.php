@@ -49,4 +49,20 @@ class ListingRequestTest extends TestCase
         $this->assertSame(2, ListingRequest::pageNumber('2'));
         $this->assertSame(12, ListingRequest::pageNumber(12));
     }
+
+    public function testDetailPageBasesDropTheCleanDetailSegments(): void
+    {
+        $this->assertSame(
+            ['https://s.example/events', 'https://s.example/events/e/'],
+            ListingRequest::detailPageBases('https://s.example/events/e/abc?x=1', 'e', 'event'),
+        );
+    }
+
+    public function testDetailPageBasesDoNotNestUnderTheSingleItemRoute(): void
+    {
+        $this->assertSame(
+            ['https://s.example', 'https://s.example/e/'],
+            ListingRequest::detailPageBases('https://s.example/event/abc', 'e', 'event'),
+        );
+    }
 }

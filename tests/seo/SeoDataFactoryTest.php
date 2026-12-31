@@ -361,4 +361,21 @@ class SeoDataFactoryTest extends TestCase
         $this->assertSame('https://mysite.com/events/e/123', $graph[1]['url']);
         $this->assertSame('https://organizer.example/profile', $graph[1]['organizer']['url']);
     }
+
+    public function testTheFallbackCanonicalDropsTheQueryString(): void
+    {
+        $seoData = SeoDataFactory::fromDetailResponse([], 'https://mysite.com/e/abc?utm_source=x');
+
+        $this->assertSame('https://mysite.com/e/abc', $seoData->canonicalUrl);
+    }
+
+    public function testSitemapEntriesForADisabledModuleAreRemoved(): void
+    {
+        $xml = '<urlset><url><loc>https://s.example/events/e/1</loc></url><url><loc>https://s.example/places/p/2</loc></url></urlset>';
+
+        $this->assertSame(
+            '<urlset><url><loc>https://s.example/events/e/1</loc></url></urlset>',
+            SeoDataFactory::withoutDisabledTypes($xml, true, false),
+        );
+    }
 }

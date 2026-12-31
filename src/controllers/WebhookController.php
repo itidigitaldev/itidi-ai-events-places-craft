@@ -24,7 +24,9 @@ class WebhookController extends Controller
 
         $providedSecret = Craft::$app->getRequest()->getHeaders()->get('X-DXP-Signature-256') ?? '';
 
-        if ($settings->webhookSecret === '' || !hash_equals($settings->webhookSecret, (string) $providedSecret)) {
+        $secret = $settings->resolvedWebhookSecret();
+
+        if ($secret === '' || !hash_equals($secret, (string) $providedSecret)) {
             Craft::warning('Webhook request rejected: invalid or missing signature.', __METHOD__);
             Craft::$app->getResponse()->setStatusCode(401);
             return $this->asJson(['success' => false, 'message' => 'Invalid webhook signature.']);
@@ -78,7 +80,13 @@ class WebhookController extends Controller
 
             if ($scope === 'detail') {
                 $slug = $nameId !== '' ? $nameId : $this->lastUrlSegment($url);
-                $urls = $slug !== '' ? CachePurger::resolveDetailUrls($type, $slug, $siteBaseUrl, $listingUrl) : [];
+                $urls = $slug !== '' ? CachePurger::resolveDetailUrls(
+                    $type,
+                    $slug,
+                    $siteBaseUrl,
+                    $listingUrl,
+                    $type === 'event' ? $settings->singleEventRoute : $settings->singlePlaceRoute,
+                ) : [];
 
                 if ($url !== '' && CachePurger::isSameOrigin($url, $siteBaseUrl)) {
                     $urls[] = $url;
@@ -148,9 +156,10 @@ class WebhookController extends Controller
         try {
             $saved = Craft::$app->getPlugins()->savePluginSettings(Plugin::getInstance(), $settings->toArray());
         } catch (NotSupportedException) {
-            Craft::warning('Webhook module-status update failed: project config is read-only in this environment.', __METHOD__);
-            Craft::$app->getResponse()->setStatusCode(500);
-            return $this->asJson(['success' => false, 'message' => 'Unable to persist module status: project config is read-only in this environment.']);
+            // Expected where admin changes are off: an answer for the hub, not a server error.
+            Craft::warning('Webhook module-status update skipped: project config is read-only in this environment.', __METHOD__);
+            Craft::$app->getResponse()->setStatusCode(409);
+            return $this->asJson(['success' => false, 'message' => 'Module status was not saved: admin changes are disabled on this site. Update the modules in development and deploy.']);
         }
 
         if (!$saved) {

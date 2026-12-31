@@ -3,13 +3,13 @@
 <script>
   window.itidiAiListingInit = window.itidiAiListingInit || { instances: [] };
   window.itidiAiListingInit.instances.push({
-    containerId: {{ containerId|json_encode|raw }},
-    initMethod: {{ initMethod|json_encode|raw }},
-    bootstrap: {{ bootstrap|json_encode|raw }}
+    containerId: {{ containerId|json_encode(15)|raw }},
+    initMethod: {{ initMethod|json_encode(15)|raw }},
+    bootstrap: {{ bootstrap|json_encode(15)|raw }}
   });
 </script>
 {% endif %}
 
 {% if structuredData is not empty %}
-    <script type="application/ld+json">{{ structuredData|json_encode|raw }}</script>
+    <script type="application/ld+json">{{ structuredData|json_encode(15)|raw }}</script>
 {% endif %}
