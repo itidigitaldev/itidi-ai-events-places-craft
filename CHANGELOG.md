@@ -8,6 +8,7 @@
 ### Changed
 - Detail, sitemap and llms.txt routes are registered only when the feature is enabled, and detail routes only match ITI Digital ids, so they no longer take over a site's own pages.
 - Requests to ITI Digital give up after 10 seconds (3 to connect) instead of 30.
+- While ITI Digital can't be reached, `itinerariesList()` and `itineraryDetail()` output an HTML comment instead of an empty string.
 
 ### Fixed
 - When ITI Digital can't be reached, detail pages and the sitemap answer 503 instead of reporting events as gone (410) or returning a server error.
@@ -16,7 +17,7 @@
 - Legacy redirects also work when the old link points at the new listing page, and only the listing URL of the module in use is required.
 - Cached listing pages are refreshed by the webhook when the listing URL is relative (such as `/events`), and single-item pages are refreshed too.
 - Unexpected data from ITI Digital no longer causes a server error.
-- Pages rendered during an outage are not stored by Blitz, SEOmatic or `{% cache %}` and are sent with no-cache headers, so a page can't stay marked "noindex" or empty after ITI Digital is back.
+- Pages rendered during an outage are not stored by Blitz, SEOmatic or `{% cache %}` and are sent with no-cache headers, so a page can't stay marked "noindex" or empty after ITI Digital is back. A `{% cache %}` block around search results can keep an empty result for 30 seconds at most.
 - A rejected API key returns 503 for the sitemap instead of an error message served as XML.
 - Module-status webhooks answer 409, not 500, where admin changes are disabled.
 - The sitemap lists only enabled modules, and links on `/event/<id>` pages no longer nest.

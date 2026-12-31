@@ -20,6 +20,8 @@ final class UncacheableResponse
      */
     public const MARKER = '<!-- assets/generate-transform -->';
 
+    private const SEARCH_CACHE_SECONDS = 30;
+
     public static function mark(): void
     {
         // Console renders (queued emails and the like) have no response or page cache.
@@ -27,6 +29,10 @@ final class UncacheableResponse
             return;
         }
 
+        // Search returns an array, so it can't carry the marker: cap what a {% cache %} block
+        // may keep. Craft ignores the lifetime unless the block has collected at least one tag.
+        Craft::$app->getElements()->collectCacheTags(['iti-events-places-fallback']);
+        Craft::$app->getElements()->setCacheExpiryDate(new \DateTime('+' . self::SEARCH_CACHE_SECONDS . ' seconds'));
         // Hosts and CDNs.
         Craft::$app->getResponse()->setNoCacheHeaders();
 
